@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""過去1年分の大株主の書類を、disclosure/archive に足す(.github/workflows/backfill.yml が使う)。
+"""過去1年分の書類(4種類すべて)を、disclosure/archive に足す(.github/workflows/backfill.yml が使う)。
 
 新しい日から古い日へ、1日ずつ進む。途中で止まっても、もう一度動かせば続きから始まる。
 - 読み終えた日は archive/backfill.json に残す。日の途中で止まっても、読めた書類は残して読み直さない
 - 問い合わせは1件ずつ、いつもの更新と同じ間隔。失敗したら間を空けてやり直し、続けて失敗したら10分休む
 - 20分ごとにmainへ保存する。画面用の radar/ には触らないので、1時間ごとの更新とぶつからない
 
-  python3 -m disclosure.backfill [--minutes 330] [--only 2026-06-15,2025-12-29(試すだけ。保存を送らない)]
+  python3 -m disclosure.backfill [--minutes 330] [--only 2026-06-15,2025-12-29(試すだけ。保存を送らない) --each 15(種類ごとの件数)]
 """
 import os
 import subprocess
 import sys
 import time
+from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from disclosure.build import GAP, JST, KEEP_DAYS
 from disclosure import statefile
 
 DAYS = 365
+KINDS = 4                 # 取り込む種類の数。増やすと、同じ期間を最初の日からたどり直す(読めている書類は読み直さない)
 WAITS = (5, 30, 120)      # 1件の失敗を、間を空けてやり直す秒数
 GIVE_UP = 3               # 続けてこの数の書類が失敗したら休む。同じ書類がこの回数失敗したら後回しにする
 REST = 600                # 休む秒数
@@ -36,8 +38,11 @@ class Trouble(RuntimeError):
 def load_state(today, folder=archive.FOLDER):
     """始めと終わりの日は最初に決めて変えない。日付が変わっても範囲がずれないようにするため。"""
     state = statefile.load_json(Path(folder) / "backfill.json", {})
-    return state or {"from": (today - timedelta(days=DAYS)).isoformat(),
-                     "to": (today - timedelta(days=KEEP_DAYS)).isoformat(), "done": [], "bad": {}}
+    if not state:
+        state = {"from": (today - timedelta(days=DAYS)).isoformat(), "to": (today - timedelta(days=KEEP_DAYS)).isoformat(), "bad": {}}
+    if state.get("kinds") != KINDS:  # 最初の取り込みは大株主だけだった
+        state = {k: v for k, v in state.items() if k != "retried"} | {"done": [], "kinds": KINDS}
+    return state
 
 
 def save_state(state, folder=archive.FOLDER):
@@ -76,17 +81,20 @@ def read(item, key, api, sleep):
     return True
 
 
-def one_day(day, state, key, api=edinet, sleep=time.sleep, folder=archive.FOLDER, last=False):
+def one_day(day, state, key, api=edinet, sleep=time.sleep, folder=archive.FOLDER, last=False, each=None):
     """1日分を読んで残し、新しく読めた数を返す。続けて失敗したら、読めた分を残してTroubleにする。"""
     docs, error = persist(lambda: api.list_documents(day, key), sleep)
     if error:
         raise Trouble(f"{day}の一覧: {error}")
     old = archive.load(Path(folder) / day[:7] / f"{day}.jsonl")
-    items, count, streak = [], 0, 0
+    items, count, streak, tries = [], 0, 0, Counter()
     try:
         for item in filter(None, map(edinet.to_item, docs)):
             have, tried = old.get(item["id"]), state["bad"].get(item["id"], 0)
-            if item["cat"] != edinet.HOLDERS or have and have["state"] != "error" and have.get("v") == item["v"]:
+            if have and have["state"] != "error" and have.get("v") == item["v"]:
+                continue
+            tries[item["cat"]] += 1
+            if each and tries[item["cat"]] > each:
                 continue
             if item["state"] == "wait" and (tried < GIVE_UP or last):
                 _, error = persist(lambda: read(item, key, api, sleep), sleep)
@@ -202,7 +210,7 @@ def main():
     only = option("--only")
     if only:
         for day in only.split(","):
-            print(f"[backfill] 試し {day}: {one_day(day, state, key)}件")
+            print(f"[backfill] 試し {day}: {one_day(day, state, key, each=int(option('--each', 0)))}件")
         return 0
     try:
         finished = run(state, key, float(option("--minutes", 330)))

@@ -1,11 +1,11 @@
 name: Past disclosures
 
-# 過去1年分の大株主の書類を、EDINETから少しずつ足す。続きから再開できる(disclosure/backfill.py)。
+# 過去1年分の書類(4種類)を、EDINETから少しずつ足す。続きから再開できる(disclosure/backfill.py)。
 # 1回で終わらなければ、自分で次の回を起動する。途中で失敗したときも、もう一度動かせば続きから始まる。
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['disclosure/backfill.py', '.github/workflows/backfill.yml']
+    paths: ['disclosure/backfill.py', 'disclosure/edinet.py', 'disclosure/verify.py', '.github/workflows/backfill.yml']
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
       - run: python3 -m unittest tests.test_radar tests.test_backfill
       - name: 試し読み(PRだけ。保存しない)
         if: github.event_name == 'pull_request'
-        run: python3 -m disclosure.backfill --only 2025-12-29,2026-05-20
+        run: python3 -m disclosure.backfill --only 2026-06-25,2026-03-27,2026-01-15 --each 70
       - name: 続きから取り込む
         if: github.event_name != 'pull_request'
         id: fill

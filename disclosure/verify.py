@@ -77,14 +77,27 @@ def check(item, text):
     return out
 
 
+def unread(items, key, limit=25):
+    """売上か純利益が空欄の決算について、書類の「主要な経営指標」の項目名を並べる。読む項目(edinet.SALESなど)を足すときの材料。"""
+    rows = [i for i in items if i["cat"] == edinet.RESULTS and not i["fixed"] and not (i["detail"].get("sales") and i["detail"].get("profit"))]
+    print(f"## 売上か純利益が空欄の決算: {len(rows)}件 / {sum(i['cat'] == edinet.RESULTS and not i['fixed'] for i in items)}件")
+    for item in random.Random(1).sample(rows, min(limit, len(rows))):
+        time.sleep(GAP)
+        try:
+            found = [f"{r['要素ID'].split(':')[-1]}={r.get('値')}" for r in edinet.fetch_rows(item["id"], key)
+                     if r.get("コンテキストID", "").startswith(("CurrentYearDuration", "InterimDuration")) and "SummaryOfBusinessResults" in r.get("要素ID", "")]
+        except edinet.EdinetError as e:
+            found = [str(e)]
+        print(f"-- 空欄 {item['id']} {item['company']} {[k for k in ('sales', 'profit') if not item['detail'].get(k)]} {found[:9]}")
+
+
 def main():
     key, count = os.environ["EDINET_API_KEY"], int(sys.argv[1]) if len(sys.argv) > 1 else 10
     named = set(sys.argv[2:])
     items = json.loads(DATA_FILE.read_text(encoding="utf-8"))["items"]
     if "--past" in named:  # あとから足した過去の書類だけを照合する
         recent = {i["id"] for i in items}
-        items = [i for p in sorted(archive.FOLDER.glob("*/*.jsonl")) for i in archive.load(p).values()
-                 if i["cat"] == edinet.HOLDERS and i["id"] not in recent]
+        items = [i for p in sorted(archive.FOLDER.glob("*/*.jsonl")) for i in archive.load(p).values() if i["id"] not in recent]
     items = [i for i in items if i["state"] == "ok"]
     for cat in (edinet.HOLDERS, edinet.BUYBACKS, edinet.EVENTS, edinet.RESULTS):
         rows = [i for i in items if i["cat"] == cat]
@@ -105,6 +118,8 @@ def main():
                 print(f"-- 不一致 {item['id']} {item['company']} {item['title']} {bad}")
             time.sleep(GAP)
         print(f"## {cat}: 書類{seen}件のうち全項目一致{clean}件、項目{total}個のうち一致{good}個\n")
+    if "--past" in named:
+        unread(items, key)
 
 
 if __name__ == "__main__":

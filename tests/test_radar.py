@@ -107,6 +107,13 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(edinet.read_results(both), {"sales": [100, 80], "operating": None, "profit": None, "basis": "連結"})
         self.assertEqual(edinet.read_results(single)["basis"], "単体")
 
+    def test_sales_written_as_second_operating_revenue(self):
+        # 売上が「営業収益」の別の項目名で書かれる会社がある。ふつうの売上高があるときは、そちらを使う
+        other, sales = "jpcrp_cor:OperatingRevenue2SummaryOfBusinessResults", "jpcrp_cor:NetSalesSummaryOfBusinessResults"
+        rows = [row(other, "CurrentYearDuration", "16447000000"), row(other, "Prior1YearDuration", "16000000000")]
+        self.assertEqual(edinet.read_results(rows)["sales"], [16447000000, 16000000000])
+        self.assertEqual(edinet.read_results(rows + [row(sales, "CurrentYearDuration", "9")])["sales"][0], 9)
+
 
 def text_rows(**blocks):
     return [row(f"jpcrp_cor:{name}TextBlock", "", value) for name, value in blocks.items()]

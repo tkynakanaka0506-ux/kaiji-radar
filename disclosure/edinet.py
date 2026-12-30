@@ -222,7 +222,7 @@ def read_holder(rows):
 SALES = ["NetSalesSummaryOfBusinessResults", "RevenueIFRSSummaryOfBusinessResults",
          "RevenuesUSGAAPSummaryOfBusinessResults", "OperatingRevenue1SummaryOfBusinessResults",
          "OrdinaryIncomeSummaryOfBusinessResults", "GrossOperatingRevenueSummaryOfBusinessResults",
-         "BusinessRevenueSummaryOfBusinessResults", "NetSales", "NetSalesIFRS", "RevenueIFRS"]
+         "BusinessRevenueSummaryOfBusinessResults", "OperatingRevenue2SummaryOfBusinessResults", "NetSales", "NetSalesIFRS", "RevenueIFRS"]
 OPERATING = ["OperatingIncome", "OperatingProfitLossIFRS", "OperatingIncomeLossUSGAAPSummaryOfBusinessResults"]
 PROFIT = ["ProfitLossAttributableToOwnersOfParentSummaryOfBusinessResults",
           "ProfitLossAttributableToOwnersOfParentIFRSSummaryOfBusinessResults",

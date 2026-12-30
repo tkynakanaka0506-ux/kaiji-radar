@@ -75,12 +75,30 @@ class BackfillTest(unittest.TestCase):
         backfill.save_state(first, self.folder)
         self.assertEqual(backfill.load_state(date(2027, 1, 3), self.folder), first)
 
-    def test_reads_only_holders_from_new_to_old_and_keeps_what_is_there(self):
+    def test_reads_all_kinds_from_new_to_old_and_keeps_what_is_there(self):
         archive.save([{"id": "B0", "cat": "buybacks", "at": "2026-12-14 09:00", "state": "ok"}], ["2026-12-14"], self.folder)
         api = Api({"2026-12-14": [doc("H1", "2026-12-14"), doc("R1", "2026-12-14", "120", secCode="10010")], "2026-12-15": [doc("H2", "2026-12-15")]})
         self.assertTrue(self.run_it(api))
-        self.assertEqual(api.read, ["H2", "H1"])
-        self.assertEqual(set(self.rows("2026-12-14")), {"B0", "H1"})
+        self.assertEqual(api.read, ["H2", "H1", "R1"])
+        self.assertEqual(set(self.rows("2026-12-14")), {"B0", "H1", "R1"})
+
+    def test_adding_kinds_walks_the_same_days_again_without_rereading(self):
+        # 最初は大株主だけを取り込んだ。種類を増やしたとき、同じ期間を最初から見直し、読めている書類は読み直さない
+        archive.save([{"id": "H1", "cat": "holders", "at": "2026-12-14 10:00", "state": "ok", "detail": {}, "v": edinet.READING["holders"]}], ["2026-12-14"], self.folder)
+        backfill.save_state({"from": "2026-12-14", "to": "2026-12-15", "done": ["2026-12-14", "2026-12-15"], "bad": {}, "retried": True}, self.folder)
+        api = Api({"2026-12-14": [doc("H1", "2026-12-14"), doc("E1", "2026-12-14", "180", secCode="10010")]})
+        self.assertTrue(self.run_it(api))
+        self.assertEqual(api.read, ["E1"])
+        self.assertEqual(set(self.rows("2026-12-14")), {"H1", "E1"})
+        state = self.state()
+        self.assertEqual((state["from"], state["to"], len(state["done"])), ("2026-12-14", "2026-12-15", 2))
+        self.assertTrue(self.run_it(api))
+        self.assertEqual(api.read, ["E1"])  # 終わったあとにもう一度動かしても、何もしない
+
+    def test_trial_reads_a_few_of_each_kind(self):
+        api = Api({"2026-12-15": [doc(f"{c}{n}", "2026-12-15", k, secCode="10010") for c, k in (("H", "350"), ("E", "180"), ("R", "120")) for n in range(5)]})
+        backfill.one_day("2026-12-15", self.state(), "k", api, self.sleep, self.folder, each=2)
+        self.assertEqual(sorted(api.read), ["E0", "E1", "H0", "H1", "R0", "R1"])
 
     def test_sudden_stop_resumes_without_reading_twice(self):
         api = Api({"2026-12-15": [doc(f"A{n}", "2026-12-15") for n in range(4)], "2026-12-14": [doc(f"B{n}", "2026-12-14") for n in range(4)]}, crash="B2")
