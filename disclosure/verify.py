@@ -83,8 +83,7 @@ def main():
     items = json.loads(DATA_FILE.read_text(encoding="utf-8"))["items"]
     if "--past" in named:  # あとから足した過去の書類だけを照合する
         recent = {i["id"] for i in items}
-        items = [i for p in sorted(archive.FOLDER.glob("*/*.jsonl")) for i in archive.load(p).values()
-                 if i["cat"] == edinet.HOLDERS and i["id"] not in recent]
+        items = [i for p in sorted(archive.FOLDER.glob("*/*.jsonl")) for i in archive.load(p).values() if i["id"] not in recent]
     items = [i for i in items if i["state"] == "ok"]
     for cat in (edinet.HOLDERS, edinet.BUYBACKS, edinet.EVENTS, edinet.RESULTS):
         rows = [i for i in items if i["cat"] == cat]
