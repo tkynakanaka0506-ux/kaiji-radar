@@ -90,7 +90,7 @@ def unread(items, key, limit=110):
     for item, lack in sorted(firms.values(), key=lambda b: b[1][0] == "operating")[:limit]:
         time.sleep(GAP)
         try:
-            found = {r["要素ID"].split(":")[-1]: f"{r.get('項目名')}={r.get('値')}" for r in edinet.fetch_rows(item["id"], key)
+            found = {r["要素ID"].split(":")[-1] + ":" + (r.get("ユニットID") or ""): f"{r.get('項目名')}={r.get('値')}" for r in edinet.fetch_rows(item["id"], key)
                      if r.get("コンテキストID") in {now for now, _ in edinet.PERIODS} and MONEY.search(r.get("要素ID", ""))}
         except edinet.EdinetError as e:
             found = str(e)

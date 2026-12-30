@@ -17,7 +17,7 @@ disclosure/history.py        会社ごとの履歴 radar/history/証券コード
 disclosure/feeds.py          新着のRSS radar/rss/ を作る(会社別=証券コード.xml、全社=all.xml、4分類)。届いたRSSは後から直せないので、
                              読めていない書類(wait)は入れない。guidは書類番号のまま変えない(変えると全員に二重に届く)。
                              作った時刻は書かない(毎時間すべてのファイルが変わるため)
-disclosure/backfill.py       過去1年分の書類(4種類)をarchiveに足す(backfill.yml。手動で起動。2026年12月に完了)。決算の売上・純利益の読む項目を足したときは、blankを付けて起動すると空欄の書類だけを読み直す。止まっても、もう一度動かせば続きから。
+disclosure/backfill.py       過去1年分の書類(4種類)をarchiveに足す(backfill.yml。手動で起動)。edinet.pyのREADINGを上げたあとに起動すると、古い読み方の書類だけを読み直す。止まっても、もう一度動かせば続きから。
                              進み具合は archive/backfill.json。radar/には書かない(1時間ごとの更新とぶつからないため)
 disclosure/live.py           公開中の画面・データ・RSSを外から読んで確かめる(30分おき。結果はradar-watchの記録に残る)
 disclosure/watch.py          平日の更新時間に3時間続けて届かないとき、radar.ymlがIssueを1件だけ作ってメールで知らせる

@@ -82,8 +82,26 @@ class BackfillTest(unittest.TestCase):
         self.assertEqual(api.read, ["H2", "H1", "R1"])
         self.assertEqual(set(self.rows("2026-12-14")), {"B0", "H1", "R1"})
 
+    def test_new_reading_rereads_only_old_documents_and_keeps_what_was_known(self):
+        # 読み方の版を上げたとき、同じ期間を最初から見直し、古い読み方の書類だけを読み直す
+        old = {"cat": "results", "at": "2026-12-14 10:00", "state": "ok", "detail": {"sales": [1, 1]}, "v": edinet.READING["results"] - 1}
+        fixed = edinet.READING["results"] - 1 + edinet.FIXES
+        archive.save([{**old, "id": "OLD"}, {**old, "id": "NEW", "v": edinet.READING["results"]}, {**old, "id": "DOWN"},
+                      {**old, "id": "FIX", "fixed": True, "v": fixed, "fix": {"id": "OLD", "of": "2026-12-01"}}], ["2026-12-14"], self.folder)
+        backfill.save_state({"from": "2026-12-14", "to": "2026-12-14", "done": ["2026-12-14"], "bad": {}, "retried": True,
+                             "readings": {**backfill.READINGS, "results": edinet.READING["results"] - 1}}, self.folder)
+        api = Api({"2026-12-14": [doc(n, "2026-12-14", "130" if n == "FIX" else "120", secCode="10010") for n in ("OLD", "NEW", "DOWN", "FIX")]}, broken=["DOWN"])
+        fetch = api.fetch_rows
+        api.fetch_rows = lambda n, k: fetch(n, k) + [{"要素ID": "x:IdentificationOfDocumentSubjectToAmendmentDEI", "コンテキストID": "c", "値": "OLD"}] * (n == "FIX")
+        self.assertTrue(self.run_it(api))
+        self.assertEqual(api.read, ["OLD", "FIX"])
+        rows = self.rows("2026-12-14")
+        self.assertEqual(rows["OLD"]["v"], edinet.READING["results"])
+        self.assertEqual(rows["DOWN"]["detail"], {"sales": [1, 1]})  # 読み直しに失敗しても、前に読めた値は消さない
+        self.assertEqual(rows["FIX"]["fix"]["of"], "2026-12-01")
+
     def test_adding_kinds_walks_the_same_days_again_without_rereading(self):
-        # 最初は大株主だけを取り込んだ。種類を増やしたとき、同じ期間を最初から見直し、読めている書類は読み直さない
+        # 最初は大株主だけを取り込んだ。種類を増やしたときも、読めている書類は読み直さない
         archive.save([{"id": "H1", "cat": "holders", "at": "2026-12-14 10:00", "state": "ok", "detail": {}, "v": edinet.READING["holders"]}], ["2026-12-14"], self.folder)
         backfill.save_state({"from": "2026-12-14", "to": "2026-12-15", "done": ["2026-12-14", "2026-12-15"], "bad": {}, "retried": True}, self.folder)
         api = Api({"2026-12-14": [doc("H1", "2026-12-14"), doc("E1", "2026-12-14", "180", secCode="10010")]})
@@ -94,25 +112,6 @@ class BackfillTest(unittest.TestCase):
         self.assertEqual((state["from"], state["to"], len(state["done"])), ("2026-12-14", "2026-12-15", 2))
         self.assertTrue(self.run_it(api))
         self.assertEqual(api.read, ["E1"])  # 終わったあとにもう一度動かしても、何もしない
-
-    def test_reread_fills_only_blanks_and_never_changes_a_known_number(self):
-        def result(n, **detail):
-            return {"id": n, "cat": "results", "at": "2026-12-14 10:00", "company": n, "state": "ok", "fixed": False, "detail": detail, "v": 1}
-        archive.save([result("FULL", sales=[1, 1], profit=[1, 1]), result("BLANK", profit=[5, 4], basis="連結"), result("MOVED", profit=[9, 9], basis="連結"),
-                      result("NONE", profit=[5, 4], basis="連結"), result("DOWN", profit=[5, 4], basis="連結"), {**result("EVENT"), "cat": "events"}], ["2026-12-14"], self.folder)
-        api = Api({}, broken=["DOWN"])
-        api.fetch_rows = lambda n, key, base=api.fetch_rows: base(n, key) and [
-            {"要素ID": f"x:{name}", "コンテキストID": c, "値": v} for name, c, v in (
-                *([] if n == "NONE" else [("OperatingRevenuesIFRSKeyFinancialData", "InterimDuration", "30"), ("OperatingRevenuesIFRSKeyFinancialData", "Prior1InterimDuration", "20")]),
-                ("ProfitLossAttributableToOwnersOfParent", "InterimDuration", "5"), ("ProfitLossAttributableToOwnersOfParent", "Prior1InterimDuration", "4"))]
-        before = self.rows("2026-12-14")
-        with mock.patch("builtins.print"):
-            self.assertEqual(backfill.reread_blank("k", api, self.sleep, self.folder), ["BLANK"])
-        after = self.rows("2026-12-14")
-        self.assertEqual(after.pop("BLANK")["detail"], {"sales": [30, 20], "profit": [5, 4], "basis": "連結"})
-        before.pop("BLANK")
-        self.assertEqual(after, before)
-        self.assertNotIn("FULL", api.read)
 
     def test_trial_reads_a_few_of_each_kind(self):
         api = Api({"2026-12-15": [doc(f"{c}{n}", "2026-12-15", k, secCode="10010") for c, k in (("H", "350"), ("E", "180"), ("R", "120")) for n in range(5)]})
@@ -216,7 +215,7 @@ class WorkflowTest(unittest.TestCase):
         yml = (ROOT / ".github/workflows/backfill.yml").read_text(encoding="utf-8")
         self.assertIn("group: backfill-", yml)
         self.assertNotIn("schedule:", yml)
-        self.assertRegex(yml, r"if: github\.event_name != 'pull_request' && !inputs\.blank\n        id: fill")
+        self.assertRegex(yml, r"if: github\.event_name != 'pull_request'\n        id: fill")
         self.assertNotIn("force", yml)
         self.assertLess(int(yml.split("--minutes ")[1].split()[0]) + 20, int(yml.split("timeout-minutes: ")[1].split()[0]) + 1)
 

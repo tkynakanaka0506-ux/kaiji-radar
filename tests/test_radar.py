@@ -107,6 +107,15 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(edinet.read_results(both), {"sales": [100, 80], "operating": None, "profit": None, "basis": "連結"})
         self.assertEqual(edinet.read_results(single)["basis"], "単体")
 
+    def test_foreign_money_is_never_shown_as_yen(self):
+        # 三井海洋開発の売上「約46億ドル」を、約46億円と出していた(2026年12月)
+        def sales(value, unit, context="CurrentYearDuration"):
+            return {**row("jpcrp_cor:RevenueIFRSSummaryOfBusinessResults", context, value), "ユニットID": unit}
+        self.assertEqual(edinet.read_results([sales("4581232000", "USD")]), {"foreign": True})
+        self.assertEqual(edinet.read_results([sales("4581232000", "U_USD"), sales("700", "JPY")])["sales"], [700, None])
+        for unit in ("JPY", "", None, "pure", "JPYPerShares"):
+            self.assertEqual(edinet.read_results([sales("700", unit)])["sales"], [700, None], unit)
+
     def test_sales_written_as_second_operating_revenue(self):
         # 当期純利益が主な経営指標に無い会社は、損益計算書から読む。連結の「当期純利益」は少数株主の分を含むので使わない
         for name, context, want in (("ProfitLossAttributableToOwnersOfParentIFRS", "InterimDuration", [7, None]), ("ProfitLoss", "InterimDuration", None),

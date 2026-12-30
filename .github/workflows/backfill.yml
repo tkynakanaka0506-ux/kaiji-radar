@@ -4,11 +4,6 @@ name: Past disclosures
 # 1回で終わらなければ、自分で次の回を起動する。途中で失敗したときも、もう一度動かせば続きから始まる。
 on:
   workflow_dispatch:
-    inputs:
-      blank:
-        description: 売上か純利益が空欄の決算だけを読み直す(読む項目を足したとき)
-        type: boolean
-        default: false
   pull_request:
     paths: ['disclosure/backfill.py', 'disclosure/edinet.py', 'disclosure/verify.py', '.github/workflows/backfill.yml']
 
@@ -34,31 +29,22 @@ jobs:
       - run: python3 -m unittest tests.test_radar tests.test_backfill
       - name: 試し読み(PRだけ。保存しない)
         if: github.event_name == 'pull_request'
-        run: |
-          python3 -m disclosure.backfill --only 2026-06-25,2026-03-27,2026-01-15 --each 15
-          python3 -m disclosure.backfill --blank --trial
+        run: python3 -m disclosure.backfill --only 2026-06-25,2026-03-27,2026-01-15 --each 15
       - name: 続きから取り込む
-        if: github.event_name != 'pull_request' && !inputs.blank
+        if: github.event_name != 'pull_request'
         id: fill
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           python3 -m disclosure.backfill --minutes 325
-      - name: 空欄の決算を読み直す
-        if: inputs.blank
-        id: blank
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          python3 -m disclosure.backfill --blank
       - name: 次の回を起動
         if: steps.fill.outputs.finished == 'false'
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/backfill.yml/dispatches" -f ref=main
       - name: 会社別の履歴に反映
-        if: steps.fill.outputs.finished == 'true' || steps.blank.outcome == 'success'
+        if: steps.fill.outputs.finished == 'true'
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/radar.yml/dispatches" -f ref=main -F "inputs[now]=true"
       - name: 元の書類(PDF)との照合
-        if: github.event_name == 'pull_request' || steps.fill.outputs.finished == 'true' || steps.blank.outcome == 'success'
+        if: github.event_name == 'pull_request' || steps.fill.outputs.finished == 'true'
         run: |
           sudo apt-get install -y -qq poppler-utils > /dev/null
-          python3 -m disclosure.verify 40 --past $(cat blank.ids 2> /dev/null)
+          python3 -m disclosure.verify 40 --past

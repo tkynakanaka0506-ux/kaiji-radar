@@ -32,7 +32,7 @@ CATEGORY_BY_TYPE = {
     "160": RESULTS, "170": RESULTS,                 # 半期報告書・訂正
 }
 # 読み取り方の版。中身の読み方を変えたら数字を上げると、取り込み済みの書類も読み直す
-READING = {HOLDERS: 2, BUYBACKS: 3, EVENTS: 3, RESULTS: 2}
+READING = {HOLDERS: 2, BUYBACKS: 3, EVENTS: 3, RESULTS: 3}
 FIXES = 200  # 訂正書類の「何を直したか」の読み方の版(×100で上の版に足す)
 CORRECTIONS = {"360", "230", "190", "130", "150", "170"}
 
@@ -253,8 +253,20 @@ def _pair(rows, names, suffix):
     return None
 
 
+def foreign(row):
+    """円以外のお金(USDなど)で書かれた値か。"""
+    unit = re.search(r"(?:^|[^A-Z])([A-Z]{3})$", (row.get("ユニットID") or "").strip().upper())
+    return bool(unit) and unit[1] != "JPY"
+
+
 def read_results(rows):
-    """[今回, 前年同期]の組。連結と単体は混ぜず、連結が無い会社だけ単体を使う。"""
+    """[今回, 前年同期]の組。連結と単体は混ぜず、連結が無い会社だけ単体を使う。
+    円で書かれた値だけを使う。ドルなどの値を円として出すと、桁の違う間違った金額になる。"""
+    found = _results([r for r in rows if not foreign(r)])
+    return found or ({"foreign": True} if _results(rows) else {})
+
+
+def _results(rows):
     for basis, suffix in (("連結", ""), ("単体", "_NonConsolidatedMember")):
         found = {"sales": _pair(rows, SALES, suffix), "operating": _pair(rows, OPERATING, suffix),
                  # 単体の「当期純利益」。連結では少数株主の分まで含むので使わない
