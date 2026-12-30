@@ -783,7 +783,7 @@ class WatchTest(unittest.TestCase):
         import contextlib
         import io
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
-        for word in ("noindex", "テスト公開"):
+        for word in ("noindex", "テスト公開", "JP-FSA"):  # FSAは金融庁の略称。公式のサイトと間違われないようにする
             self.assertNotIn(word, page + (ROOT / "radar/_headers").read_text(encoding="utf-8"))
         for word in ("EDINET閲覧（提出）サイト", "国や金融庁が作成したものではありません", "誤りや抜けがあります", "投資の判断をすすめるものではありません"):
             self.assertIn(word, page)
