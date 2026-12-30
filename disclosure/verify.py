@@ -77,18 +77,24 @@ def check(item, text):
     return out
 
 
-def unread(items, key, limit=25):
-    """売上か純利益が空欄の決算について、書類の「主要な経営指標」の項目名を並べる。読む項目(edinet.SALESなど)を足すときの材料。"""
-    rows = [i for i in items if i["cat"] == edinet.RESULTS and not i["fixed"] and not (i["detail"].get("sales") and i["detail"].get("profit"))]
-    print(f"## 売上か純利益が空欄の決算: {len(rows)}件 / {sum(i['cat'] == edinet.RESULTS and not i['fixed'] for i in items)}件")
-    for item in random.Random(1).sample(rows, min(limit, len(rows))):
+MONEY = re.compile(r"Revenue|Sales|OperatingIncome|OperatingProfit|BusinessProfit|OrdinaryIncome(?!Loss)|ProfitLossAttributableToOwners|NetIncomeLoss")
+
+
+def unread(items, key, limit=110):
+    """数字が空欄の決算について、書類にある候補の項目名を並べる。読む項目(edinet.SALESなど)を足すときの材料。"""
+    results = [i for i in items if i["cat"] == edinet.RESULTS and not i["fixed"]]
+    blank = [(i, [k for k in ("sales", "profit", "operating") if not i["detail"].get(k)]) for i in results]
+    print(f"## 売上か純利益が空欄の決算: {sum(k[:1] not in ([], ['operating']) for _, k in blank)}件 / {len(results)}件")
+    # 銀行などは営業利益が無いのがふつうなので、売上か純利益が空欄の会社を先に見る。会社ごとに1件
+    firms = {i["code"]: (i, k) for i, k in sorted(blank, key=lambda b: b[0]["at"]) if k and "銀行" not in i["company"]}
+    for item, lack in sorted(firms.values(), key=lambda b: b[1][0] == "operating")[:limit]:
         time.sleep(GAP)
         try:
-            found = [f"{r['要素ID'].split(':')[-1]}={r.get('値')}" for r in edinet.fetch_rows(item["id"], key)
-                     if r.get("コンテキストID", "").startswith(("CurrentYearDuration", "InterimDuration")) and "SummaryOfBusinessResults" in r.get("要素ID", "")]
+            found = {r["要素ID"].split(":")[-1]: f"{r.get('項目名')}={r.get('値')}" for r in edinet.fetch_rows(item["id"], key)
+                     if r.get("コンテキストID") in {now for now, _ in edinet.PERIODS} and MONEY.search(r.get("要素ID", ""))}
         except edinet.EdinetError as e:
-            found = [str(e)]
-        print(f"-- 空欄 {item['id']} {item['company']} {[k for k in ('sales', 'profit') if not item['detail'].get(k)]} {found[:9]}")
+            found = str(e)
+        print(f"-- 空欄 {item['id']} {item['company']} {lack} {found}")
 
 
 def main():
