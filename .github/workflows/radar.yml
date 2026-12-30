@@ -1,0 +1,132 @@
+name: Disclosure radar
+
+# 開示レーダー(radar/)のデータをEDINETから更新する。平日9:20〜18:10に約1時間おき。
+# 外部タイマー(cron-job.org、docs/TIMER.md)が30分おきに起動し、必要なときだけ更新する。
+# scheduleは予備。GitHubの定時起動は大半が動かない日があるので、これだけには頼らない。回数を多めにしても、必要でなければすぐ終わる。
+on:
+  workflow_dispatch:
+    inputs:
+      now:
+        description: 時間を待たずに、今すぐ更新する
+        type: boolean
+        default: false
+      accept:
+        description: 前回あった数字がまとめて消えても公開する(読み方をわざと変えたときだけ)
+        type: boolean
+        default: false
+  schedule:
+    - cron: '7,22,37,52 0-9 * * 1-5'  # 平日9:07〜18:52 JST
+  pull_request:
+    paths: ['disclosure/**', 'radar/**', 'tests/**', '.github/workflows/radar.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      - name: 更新が必要かを判断
+        id: due
+        env:
+          ALWAYS: ${{ github.event_name == 'pull_request' || inputs.now || inputs.accept }}
+        run: |
+          if [ "$ALWAYS" = true ]; then echo "run=true"; else python3 -m disclosure.build --due; fi | tee -a "$GITHUB_OUTPUT"
+
+  update:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      - name: テスト
+        run: python3 -m unittest tests.test_radar tests.test_feeds
+      # 画面が変わるのはPRのときだけ。1時間ごとの更新では動かさず、ブラウザの不調でデータの更新を止めない
+      - name: 画面を本物のChromeで動かすテスト(PRだけ)
+        if: github.event_name == 'pull_request'
+        env:
+          RADAR_BROWSER: '1'  # Chromeが無ければ失敗にする(実行環境に元から入っている)
+        run: python3 -m unittest tests.test_radar_browser
+      - name: EDINETから取得
+        env:
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          RADAR_ACCEPT: ${{ inputs.accept }}
+          RADAR_LIMIT: ${{ github.event_name == 'pull_request' && '120' || '' }}
+        run: python3 -m disclosure.build
+      # PRでは本番に書かず、読み取れた割合と見本を記録に出して確かめる
+      - name: 読み取り結果の確認(PRだけ)
+        if: github.event_name == 'pull_request'
+        env:
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+        run: |
+          python3 -m disclosure.sample
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          python3 -m disclosure.verify
+      - name: 公開
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add radar/data.json radar/history radar/rss disclosure/archive
+          git diff --cached --quiet && exit 0
+          git commit -m "Update disclosure radar"
+          # 過去分の取り込みや画面の直しも同じmainへ入る。触るファイルが違うので、重なったら積み直す
+          for i in 1 2 3 4 5; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+            sleep $((i * 3))
+          done
+          exit 1
+
+  # 開示レーダーが3時間続けて更新されなければ、Issueを1件作ってメールで知らせる
+  radar-watch:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUES_API: repos/${{ github.repository }}/issues
+      TITLE: 開示レーダーの更新が止まっています
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: 更新が続けて止まっていないかを確認
+        id: watch
+        run: |
+          notice="$(gh api "$ISSUES_API?state=open&per_page=100" --jq "[.[] | select(.user.login == \"github-actions[bot]\" and .title == \"$TITLE\")][0] // empty | \"\(.number) \(.created_at)\"")"
+          echo "number=${notice%% *}" >> "$GITHUB_OUTPUT"
+          python3 -m disclosure.watch "${notice#* }" >> "$GITHUB_OUTPUT"
+      - name: お知らせを作る
+        if: steps.watch.outputs.action == 'open'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RUNS: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/radar.yml
+          UPDATED: ${{ steps.watch.outputs.updated }}
+        run: |
+          body="$(printf '開示レーダーの更新が、3時間以上続けて届いていません。\n\n最後の更新: %s\n\n1. EDINETの休止なら、何もしなくても戻る\n2. 次の日も続くときは、Claudeに「開示レーダーが止まった」と伝える\n\n動作の記録: %s\n\n更新が届くと、このお知らせは自動で閉じる。閉じるまで、同じお知らせは届かない。' "$UPDATED" "$RUNS")"
+          gh api -X POST "$ISSUES_API" -f title="$TITLE" -f body="$body" -f "assignees[]=$OWNER" --jq .html_url
+      # コメントも付けるとメールが2通になるため、閉じるだけにする
+      - name: お知らせを閉じる
+        if: steps.watch.outputs.action == 'close'
+        env:
+          NUMBER: ${{ steps.watch.outputs.number }}
+        run: gh api -X PATCH "$ISSUES_API/$NUMBER" -f state=closed --jq .state

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050b16">
+<title>開示レーダー（テスト公開）</title>
+<meta name="description" content="上場会社や大株主が国に出した書類を、4つに分けて一覧にするサイト">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23061120'/><path d='M16 16 27 9A13 13 0 0 0 16 3z' fill='%2338d9ff'/><circle cx='16' cy='16' r='9' fill='none' stroke='%2338d9ff' stroke-width='2'/></svg>">
+<link rel="alternate" type="application/rss+xml" title="開示レーダー：全社の新着" href="rss/all.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&family=Rajdhani:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@700&display=block&text=%E9%96%8B%E7%A4%BA%E3%83%AC%E3%83%BC%E3%83%80" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&display=swap&text=SY-04%20%2FJPFA" rel="stylesheet">
+<link rel="stylesheet" href="augmented-ui.min.css">
+<style>
+/* 色の役割: 水色=計器の地の色、明るい水色=選んだもの、琥珀=注意だけ、赤=プラス・緑=マイナス(日本の株式の慣習)。例外は動作状態で、緑=正常・赤=停止。分類は色ではなく位置と名前で見分ける */
+:root{--bg:#040912;--panel:rgba(4,14,28,.88);--ink:#eef7ff;--dim:#a3b8cd;--line:rgba(92,190,235,.2);--edge:rgba(72,205,255,.42);
+ --cyan:#62d8ff;--hot:#b9f4ff;--emerald:#3be8a4;--amber:#ffbd4a;--red:#ff6b7d;--plus:var(--red);--minus:var(--emerald);
+ --sans:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;--num:Rajdhani,var(--sans);--en:Orbitron,var(--sans);
+ --sq:linear-gradient(var(--hot),var(--hot));--ln:linear-gradient(var(--cyan),var(--cyan));--band:rgba(28,120,146,.42);
+ --ease:cubic-bezier(.2,.8,.2,1);--fast:.16s;--base:.28s;--slow:.9s;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:16px}
+html{overflow-x:clip}body{margin:0;overflow-x:clip;min-height:100vh;color:var(--ink);font:15px/1.6 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* 背景: 黒の中に水色の光が斜めに差す。文字の後ろに固定し、動かさない。いちばん上の細かい粒は、なだらかな色の段差を消すため */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .7 0 0 0 0 .9 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
+ radial-gradient(circle,rgba(128,214,255,.17) .9px,transparent 1.3px) 50% 0/26px 26px,
+ radial-gradient(36% 44% at 50% 38%,rgba(40,150,220,.2),transparent 100%),
+ radial-gradient(34% 46% at 106% -10%,rgba(58,186,246,.42),transparent 100%),
+ radial-gradient(40% 44% at -10% 110%,rgba(34,150,222,.4),transparent 100%),
+ linear-gradient(118deg,#000102 14%,#03111f 36%,#000206 54%,#041b2e 76%,#000102 94%)}
+a{color:inherit}p{margin:0}button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* 飾りの文法は2つだけ。どちらも全周は囲まない
+   線と四角(.mark): 途中で切れた1pxの線と、端に置いた4pxの光る四角。題名と見出しに使う
+   六角の板(.hex): 左右を45度に落とした板。光るのは左右の「<」「>」だけで、内側へ消えていく。押せるものに使う */
+.mark{position:relative;padding:13px 0 12px}
+.mark::before,.mark::after{content:"";position:absolute;left:0;right:0;height:4px;filter:drop-shadow(0 0 4px var(--cyan));transition:clip-path .8s var(--ease);clip-path:inset(-8px -8px -8px -8px)}
+.mark::before{top:0;background:var(--sq) 0/4px 4px,var(--ln) 0/62% 1px,var(--sq) 62%/4px 4px,var(--ln) 100%/14% 1px,var(--sq) 100%/4px 4px;background-repeat:no-repeat}
+.mark::after{bottom:0;background:var(--sq) 0/4px 4px,var(--ln) 0/9% 1px,var(--sq) 26%/4px 4px,var(--ln) 100%/75% 1px,var(--sq) 100%/4px 4px;background-repeat:no-repeat}
+.tag{display:block;width:max-content;max-width:100%;padding:3px 9px 3px 11px;background:var(--band);font:500 11px/1.5 var(--en);letter-spacing:.2em;color:#d9f6ff;white-space:nowrap}
+.hex{--h:44px;--d:calc(var(--h)/2);--w:3.4px;position:relative;isolation:isolate;height:var(--h);border:0;background:none}
+.hex::before,.hex::after{content:"";position:absolute;inset:0;pointer-events:none;transition:opacity var(--fast),filter var(--fast)}
+.hex::before{z-index:-1;clip-path:polygon(var(--d) 0,calc(100% - var(--d)) 0,100% 50%,calc(100% - var(--d)) 100%,var(--d) 100%,0 50%);
+ background:radial-gradient(calc(var(--h)*1.7) 120% at 0 62%,rgba(60,214,255,.5),transparent),radial-gradient(calc(var(--h)*1.7) 120% at 100% 62%,rgba(60,214,255,.5),transparent),linear-gradient(#111a22,#1a262e)}
+.hex::after{opacity:.82;background:var(--cyan);clip-path:polygon(var(--d) 0,0 50%,var(--d) 100%,calc(var(--d) + var(--w)*1.4) 100%,calc(var(--w)*1.4) 50%,calc(var(--d) + var(--w)*1.4) 0,calc(100% - var(--d) - var(--w)*1.4) 0,calc(100% - var(--w)*1.4) 50%,calc(100% - var(--d) - var(--w)*1.4) 100%,calc(100% - var(--d)) 100%,100% 50%,calc(100% - var(--d)) 0)}
+.hex:focus-within::before,.gauge.sel .hex::before,.hex[aria-pressed=true]::before,.hex:has(.set)::before{filter:brightness(1.75)}
+.hex:focus-within::after,.gauge.sel .hex::after,.hex[aria-pressed=true]::after,.hex:has(.set)::after{opacity:1;filter:brightness(1.4)}
+
+/* 一覧の面: 枠線を持たず、右上と左下の角だけ落とす */
+.list{--c:var(--cyan);position:relative;isolation:isolate}
+/* パネルの枠は augmented-ui(radar/augmented-ui.min.css、公式の配布物をそのまま置く)。押せるものは .hex のまま */
+.list[data-augmented-ui]{--aug-tl:20px;--aug-tr1:28px;--aug-tr-extend1:64px;--aug-br:22px;--aug-bl:22px;--aug-b1:10px;--aug-b-extend1:38%;--aug-border-all:1.5px;--aug-border-bg:linear-gradient(170deg,#8becff,rgba(70,190,230,.42) 240px,rgba(70,190,230,.26) 70%,#5fd6f5);--aug-inlay-all:5px;--aug-inlay-bg:linear-gradient(rgba(14,48,68,.9),var(--panel) 240px)}
+.list[data-augmented-ui].sel{--aug-inlay-bg:linear-gradient(rgba(22,74,102,.92),var(--panel) 240px)}
+.gauge[data-augmented-ui]{padding:20px 20px 12px;--aug-tl:18px;--aug-tr:18px;--aug-bl:18px;--aug-br:18px;--aug-t1:8px;--aug-t-extend1:34%;--aug-border-all:1.5px;--aug-border-bg:linear-gradient(120deg,#8becff,rgba(80,200,240,.32) 35%,rgba(80,200,240,.32) 65%,#5fd6f5);--aug-inlay-all:5px;--aug-inlay-bg:rgba(8,30,46,.74)}
+.gauge[data-augmented-ui].sel{--aug-border-bg:var(--hot);--aug-inlay-bg:rgba(18,64,88,.8)}
+@media(hover:hover){.hex:hover::before,button:hover>.hex::before{filter:brightness(1.75)}.hex:hover::after,button:hover>.hex::after{opacity:1;filter:brightness(1.4)}.item:hover::after{opacity:1}a.who:hover{color:var(--hot);text-decoration-color:var(--hot)}.star:hover .st{stroke:var(--hot)}}
+.gauge.sel,.lines .sel{--c:var(--hot)!important}
+
+header{max-width:1640px;margin:auto;padding:22px max(16px,2vw) 4px;display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center;justify-content:space-between}
+/* 文字: 和文 Zen Kaku Gothic New、数字 Rajdhani、英字の札 Orbitron。太さは700まで(700は題名・見出し・会社名だけ)。字形を自作しない */
+/* 題名: 線と四角が伸びてから、文字が立ち上がる。動くのは開いたときの一度だけ */
+/* 題名のロゴ: 照準・技術ラベル・文字・ティールの帯・途切れた線と光る四角で1つの塊。--w は高さの基準(下の配置を動かさないため高さを固定) */
+.title{--w:clamp(300px,30vw,480px);--h:57.8px;--s:calc(var(--w)*.165);display:grid;grid-template-columns:auto auto;gap:calc(var(--s)*.26);align-content:center;width:max-content;max-width:100%;height:calc(var(--w)*.2273 + var(--h))}
+.scope{width:calc(var(--s)*1.5);height:auto;align-self:center;fill:none;stroke:var(--cyan);stroke-width:.65;overflow:visible}
+.scope .hot{stroke:var(--hot)}.scope rect{fill:var(--hot);stroke:none;filter:drop-shadow(0 0 3px var(--cyan))}.scope .beam{fill:rgba(92,214,255,.2);stroke:none}
+.lock{position:relative;padding-bottom:calc(var(--s)*.1)}
+.sys{display:block;font:600 calc(7px + var(--s)*.055)/1.3 "Chakra Petch",var(--en);letter-spacing:.2em;color:#8fdcf5;white-space:nowrap}
+h1{margin:calc(var(--s)*.1) 0 calc(var(--s)*.13);font:700 var(--s)/1.06 "IBM Plex Sans JP",var(--sans);white-space:nowrap;letter-spacing:.1em;margin-right:-.1em;background:linear-gradient(#fff 40%,#bfd9ea 88%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .kn{font-size:1.05em;letter-spacing:.05em;margin-left:.02em} /* かなは漢字より小さく見えるので、わずかに大きく詰めて並べる */
+.strip{flex:none;padding:calc(var(--s)*.055) calc(var(--s)*.42) calc(var(--s)*.055) calc(var(--s)*.14);background:linear-gradient(90deg,rgba(34,150,176,.6),rgba(28,120,146,.24));font:500 calc(4.6px + var(--s)*.085)/1.5 var(--en);letter-spacing:.24em;color:#e2f8ff;white-space:nowrap}
+body:has(.status[data-s=bad]) .strip i{display:none}.strip i{font-style:normal;color:var(--hot)} /* 更新が止まっているときは LIVE と書かない */
+.ln{position:absolute;height:1px;background:var(--cyan);transform-origin:0 50%}
+.ln::after{content:"";position:absolute;right:-2px;top:-1.5px;width:4px;height:4px;background:var(--hot);box-shadow:0 0 6px var(--cyan)}
+.over{display:flex;align-items:center;gap:calc(var(--s)*.3)}.ln.a{position:relative;flex:0 1 calc(var(--s)*2.1)}
+.ln.b{left:calc(100% - var(--s)*.62);right:calc(var(--s)*-.2);top:calc(var(--s)*.09 + 3px)}
+.ln.v{left:calc(100% + var(--s)*.2 - 1px);width:1px;height:42%;top:calc(var(--s)*.09 + 3px);transform-origin:50% 0}.ln.v::after{display:none}
+.under{display:flex;align-items:center}.ln.c{position:relative;flex:1;margin-right:calc(var(--s)*-.42)}
+.ln.d{left:0;right:74%;bottom:0;transform-origin:100% 50%}.ln.d::after{right:auto;left:-2px}
+/* 開いた瞬間だけ、線と四角が伸び、帯と文字が立ち上がる(約0.6秒)。その後は動かさない */
+.ln{animation:line .34s cubic-bezier(.6,0,.1,1) both}.ln.b,.ln.c{animation-delay:.08s}.ln.v{animation-name:drop;animation-delay:.2s}
+.scope :is(path,circle){animation:trace .5s cubic-bezier(.5,0,.1,1) both}.scope .beam,.scope rect,.sys{animation:show .25s .32s both}
+.strip{animation:open .3s .14s cubic-bezier(.6,0,.1,1) both}h1{animation:lift .42s .2s cubic-bezier(.16,1,.3,1) both}
+@keyframes line{from{transform:scaleX(0)}}@keyframes drop{from{transform:scaleY(0)}}@keyframes show{from{opacity:0}}
+@keyframes trace{from{stroke-dasharray:0 100}to{stroke-dasharray:100 0}}
+@keyframes open{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes lift{from{clip-path:inset(0 0 100%);transform:translateY(38%)}to{clip-path:inset(0 0 -10%);transform:none}}
+.lead{margin-top:8px;font-size:14px;letter-spacing:.01em;color:#e4f0fa}
+.tools{flex:0 1 750px;display:flex;gap:10px}.search{flex:1 1 auto}
+.fav{flex:none;padding:0 26px;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}.fav b{margin-left:6px;font:600 19px/1 var(--num)}
+.fav .st{margin:0 7px 3px 0}.st.rss{stroke-width:2.6;stroke-linecap:square}
+.search label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.search input{width:100%;height:100%;border:0;border-radius:0;outline-offset:-6px;padding:0 30px;font-size:16px;background:none}
+.search input::placeholder{color:#b6c9d8}
+.notice{margin:0 max(16px,2vw) 12px;padding:10px 16px;border-left:4px solid var(--amber);background:rgba(70,45,0,.6);color:#ffe3ad}
+.notice[hidden]{display:none}
+
+/* 計器盤: 主役は中央の計器1つ。左右の数字は箱に入れず、輪の区間から線で結ぶ */
+.cockpit{position:relative;max-width:1640px;margin:auto;padding:0 max(16px,2vw) 10px;display:grid;grid-template:"a core b" 1fr "c core d" 1fr/minmax(0,1fr) 440px minmax(0,1fr);gap:10px 56px}
+.gauge{--c:var(--cyan);display:flex;flex-direction:column;min-height:204px;align-self:center}
+.gauge:nth-of-type(1){grid-area:a}.gauge:nth-of-type(2){grid-area:c}.gauge:nth-of-type(3){grid-area:d}.gauge:nth-of-type(4){grid-area:b}
+.gname{white-space:nowrap;display:flex;width:100%;align-items:flex-end;gap:10px;border:0;background:none;padding:0 0 9px;text-align:left;cursor:pointer;font-weight:700;font-size:18px;letter-spacing:.05em;line-height:1.25;color:var(--ink);transition:color var(--fast)}
+.sel .gname{color:var(--c)}
+.gname .hex{--h:36px;display:grid;align-items:center;padding:0 24px}
+.gname b{margin-left:auto;font:500 clamp(54px,6.4vw - 24px,82px)/.68 var(--num);letter-spacing:-.01em;color:var(--ink);transition:color var(--fast)}
+.sel .gname b{color:var(--c)}
+@media(min-width:720px){.gname{border-bottom:1px solid var(--edge)}}
+@media(min-width:960px) and (max-width:1360px){.gname small{display:none}}
+.gname small{padding-bottom:6px;letter-spacing:0;font:400 13px var(--sans);color:var(--dim)}
+.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;overflow:visible}
+.lines path{stroke:var(--c);stroke-width:1;opacity:.6;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s var(--ease),opacity var(--base),stroke var(--fast)}
+.lines rect{fill:var(--c);opacity:0;transition:opacity var(--base)}
+.lit .lines path{stroke-dashoffset:0}.lit .lines rect{opacity:1}
+.hot .lines g:not(.sel) path{opacity:.2}.hot .lines g:not(.sel) rect{opacity:.2}
+.stat{display:grid;grid-template-columns:10.2em minmax(0,1fr) 2.8em;gap:10px;align-items:center;width:100%;min-height:34px;margin:0;border:0;border-bottom:1px solid var(--line);background:none;padding:2px 0;text-align:left;font-size:15px;cursor:pointer;transition:background var(--fast)}
+.stat:last-child{border:0}
+.stat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b{font:600 21px/1.2 var(--num);text-align:right}
+.stat:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),transparent)}
+
+.core{grid-area:core;display:flex;flex-direction:column;align-items:center;--c:var(--cyan)}
+.hot .core{--c:#8be9ff}
+.status{--k:var(--cyan);font:500 13px var(--en);letter-spacing:.12em;color:color-mix(in srgb,var(--k) 56%,#fff)}
+.status::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;background:var(--k);box-shadow:0 0 8px var(--k)}
+.status[data-s=ok]{--k:var(--emerald)}.status[data-s=warn]{--k:var(--amber)}.status[data-s=bad]{--k:var(--red)}
+.dial{position:relative;width:min(91%,400px);aspect-ratio:1;margin:20px 0 44px}
+.dial>*{position:absolute;inset:0;width:100%;height:100%}
+.dial svg{overflow:visible;fill:none}
+/* 金属とガラスの本体(core.webp)と、灯りが金属に回った分だけの型(core-lights.webp)。どちらもdesign/radar_core.pyで描いたもの */
+.dial .body,.dial .glow{inset:-5%;width:110%;height:110%}
+/* 光のオーラ: 裏の照明が壁に反射し、もやに散る様子を計算して描いた画像(design/radar_aura.py)。文字より後ろに置く */
+.dial .aura{z-index:-1;inset:-87.5%;width:275%;height:275%;pointer-events:none;opacity:0;transition:opacity 1.6s cubic-bezier(.3,0,.2,1)}
+.aura>*{position:absolute;inset:0;width:100%;height:100%}.aura.live img{visibility:hidden}
+.lit .aura{opacity:1}
+.glow{opacity:0;will-change:opacity;background:var(--c);-webkit-mask:url(core-lights.webp) center/100% 100%;mask:url(core-lights.webp) center/100% 100%;transition:opacity .5s ease-out,background-color var(--base)}
+.lit .glow{opacity:.72}
+/* カーソルの向きに、金属の照り返しがわずかに動く */
+.sheen{border-radius:50%;overflow:hidden}
+.sheen::before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle,rgba(220,242,255,.16),transparent 42%);opacity:0;transform:translate(calc(var(--px,0)*28%),calc(var(--py,0)*28%));transition:opacity var(--base),transform .3s var(--ease)}
+.dial:hover .sheen::before{opacity:1}
+.sweep{inset:15%!important;width:70%!important;height:70%!important;border-radius:50%;background:conic-gradient(transparent 66%,color-mix(in srgb,var(--c) 9%,transparent) 84%,color-mix(in srgb,var(--c) 38%,transparent) 99.6%,#e4faff 100%);-webkit-mask:radial-gradient(transparent 36%,#000 36.5%);mask:radial-gradient(transparent 36%,#000 36.5%);opacity:0;transition:opacity .6s}
+.lit .sweep{opacity:.8}
+.spin{animation:spin var(--t) linear infinite;will-change:transform}
+.rest .spin{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(1turn)}}
+.arc{stroke-width:11;stroke:var(--c);opacity:.3;transition:stroke-dasharray var(--slow) var(--ease),transform var(--slow) var(--ease),opacity .4s,stroke var(--base)}
+.wire{stroke-width:3;stroke:#f2fcff;opacity:0}
+.lit .arc{opacity:1}.lit .wire{opacity:.9}
+/* 点は「回転→外へ」の順に置くので、動かすと渦を描いて並び替わる */
+.blip{fill:#e8fbff;transition:transform var(--slow) var(--ease) var(--d,0s),opacity var(--base)}
+.aim{stroke:#fff;stroke-width:1.6;opacity:0;transition:opacity var(--fast),transform var(--fast) var(--ease)}
+.dial.hit{cursor:pointer}.hit .aim{opacity:1}
+.hub{display:grid;place-content:center;text-align:center}
+.hub b{font:500 58px/.9 var(--num);letter-spacing:-.01em;color:#fff}
+.hub{pointer-events:none;display:grid;place-content:center;text-align:center}.hub>div{display:grid;justify-items:center}
+.hub span{margin-top:2px;font-size:15px;font-weight:400;color:#cfe0ee}
+.cbot{width:100%;text-align:center;font-size:15px;color:#d3e6f3}
+.cbot .status{margin-right:12px}
+.hit+.cbot em{color:var(--ink);font-weight:500}
+.cbot em{display:block;font-style:normal;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 光る目盛りの棒。中身をscaleXで伸ばすだけなので軽い */
+.seg{position:relative;display:block;height:10px;background:rgba(110,190,230,.16);
+ -webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)}
+.seg i{position:absolute;inset:0;background:var(--k,var(--c));transform:scaleX(var(--v));transform-origin:0 50%;transition:transform var(--slow) var(--ease)}
+.pre .seg i{transform:scaleX(0)}
+.gaugebar{position:relative;margin:7px 0 4px}
+.gaugebar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 5px #fff}
+
+main{max-width:1640px;margin:auto;padding:16px max(16px,2vw) 40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.head{padding:44px 18px 16px}
+h2{margin:0;font-size:25px;font-weight:700;line-height:1.3;letter-spacing:.08em;color:#fff}
+h2 span{display:block;transition:opacity .4s .35s,transform .5s .35s var(--ease)}
+.head .tag{margin:9px 0 10px;font-size:10.5px;transition:clip-path .5s .45s var(--ease);clip-path:inset(0)}
+.head:not(.in) .mark::before,.head:not(.in) .mark::after{clip-path:inset(-8px 100% -8px -8px)}
+.head:not(.in) h2 span{opacity:0;transform:translateY(8px)}.head:not(.in) .tag{clip-path:inset(0 100% 0 0)}
+.head p{font-size:14px;color:var(--dim)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pick select{width:100%;height:100%;border:0;border-radius:0;outline-offset:-6px;appearance:none;background:linear-gradient(45deg,transparent 50%,var(--hot) 50%) calc(100% - 28px) 55%/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--hot) 50%) calc(100% - 23px) 55%/5px 5px no-repeat;font-size:14px;font-weight:500;padding:0 36px 0 22px;text-overflow:ellipsis;cursor:pointer}
+.pick option{background:#0b1720;color:var(--ink)}
+.pick select.set{color:var(--hot)}
+.day{display:flex;align-items:center;gap:10px;margin:0;padding:6px 16px;background:linear-gradient(90deg,var(--band),rgba(28,120,146,.08));font:500 14px/1.6 var(--sans);letter-spacing:.04em;color:#dbf1fb}
+.day::before{content:"";width:4px;height:4px;background:var(--hot);box-shadow:0 0 6px var(--cyan)}
+.item{position:relative}
+.item+.item{border-top:1px solid var(--line)}
+.item::after{content:"";position:absolute;inset:3px 5px;pointer-events:none;opacity:0;transition:opacity var(--fast);background:var(--sq) 0 0/4px 4px,var(--ln) 0 1.5px/34% 1px,var(--sq) 100% 0/4px 4px,var(--sq) 0 100%/4px 4px,var(--ln) 100% calc(100% - 1.5px)/34% 1px,var(--sq) 100% 100%/4px 4px;background-repeat:no-repeat}
+.item.open::after{opacity:1}
+/* 行のどこを押しても詳細が開く。会社名と星だけは、その上に重ねた別の押し先 */
+.face{position:relative;padding:13px 16px 14px}
+.row{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;outline-offset:-3px}
+.who,.star{position:relative;z-index:1}
+.who{margin-right:auto}a.who{color:inherit;text-decoration:underline rgba(98,216,255,.5) 1px;text-underline-offset:5px}
+.star{flex:none;align-self:flex-start;border:0;background:none;padding:0;height:23px;cursor:pointer}
+.star::before{content:"";position:absolute;inset:-10px -5px -11px -16px}
+.st{display:inline-block;width:18px;height:18px;vertical-align:middle;fill:none;stroke:var(--cyan);stroke-width:1.6;transition:fill var(--fast),stroke var(--fast)}
+[aria-pressed=true]>.st{fill:var(--hot);stroke:var(--hot);filter:drop-shadow(0 0 4px var(--cyan))}
+.name{display:flex;gap:10px;justify-content:space-between;font-weight:700;font-size:16px;line-height:1.45}
+.name span{flex:none;font:500 17px/1.4 var(--num);color:var(--dim)}
+.name span b{font-weight:600;color:var(--c)}
+.name i{display:inline-block;width:8px;height:8px;margin:0 2px 3px 9px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--base) var(--ease)}
+.open .name i{transform:translateY(4px) rotate(225deg)}
+.sub{margin-top:3px;font-size:14px;color:var(--dim);line-height:1.55}
+.text{margin-top:2px;line-height:1.6}.fixed{margin:3px 0 4px}
+.kind{display:inline-block;margin:5px 8px 0 0;padding:0 9px;background:var(--band);font-size:14px;font-weight:500;color:#d9f6ff}
+.flag{--k:var(--amber);display:inline-block;margin:4px 8px 0 0;padding:0 9px;background:color-mix(in srgb,var(--k) 20%,transparent);font-size:14px;font-weight:500;color:var(--k,var(--c))}
+.big{margin-top:6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+.big b{font:500 54px/1 var(--num);letter-spacing:0;color:#fff}
+.big u{margin-left:4px;font-size:20px;font-weight:500;letter-spacing:0;text-decoration:none}
+.big small{display:inline-block;letter-spacing:0;font:400 14px/1.4 var(--sans);color:var(--dim)}
+.big.none{letter-spacing:0;font:500 15px/1.6 var(--sans);color:var(--dim)}
+.up{color:var(--plus)!important}.down{color:var(--minus)!important}
+table{width:100%;margin-top:6px;border-collapse:collapse}
+th{text-align:left;font-weight:400;font-size:14px;color:var(--dim);padding:1px 0;white-space:nowrap}
+td{text-align:right;padding:1px 0;font:500 21px/1.4 var(--num);letter-spacing:.01em;white-space:nowrap}
+td+td{font-size:16px;color:var(--dim);width:7.4em}
+/* 詳細: 高さは0fr→1frで滑らかに開く */
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--base) var(--ease),visibility var(--base)}
+.open .fold{grid-template-rows:1fr;visibility:visible}
+.fold>div{overflow:hidden}
+.inner{padding:0 16px 14px}
+.plan+.plan{margin-top:12px;padding-top:10px;border-top:1px dashed var(--edge)}
+.link,.more{display:flex;align-items:center;justify-content:center;width:100%;font-size:15px;font-weight:700;letter-spacing:.04em;color:#e6f9ff;text-decoration:none;cursor:pointer;transition:transform var(--fast)}
+.link{margin-top:12px}.more{width:calc(100% - 32px);margin:10px 16px 0}.list>div:last-child{padding-bottom:18px}
+.link:active,.more:active{transform:scale(.98)}
+/* お気に入りの会社の並び */
+.favs{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.favs[hidden]{display:none}
+.favs p{flex-basis:100%;font-size:14px;color:var(--dim)}
+.chip{--h:38px;display:inline-flex;align-items:center;max-width:100%;padding:0 26px;font-size:14px;font-weight:500;text-decoration:none}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip b{flex:none;margin-left:9px;font:600 17px/1 var(--num);color:var(--hot)}
+/* 会社別の画面。開いている間は、計器と一覧を隠す */
+.firm{display:none;max-width:1240px;margin:auto;padding:14px max(16px,2vw) 40px;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.at-firm .firm{display:grid}.at-firm :is(.cockpit,main,#tabs){display:none}
+.firm .back{grid-column:1/-1;justify-self:start}.firm .back button{padding:0 32px;font-size:15px;font-weight:700;cursor:pointer}
+.card .head{padding-bottom:22px}.card h2{outline:0}.card .code{margin:12px 0 0;font:600 34px/1.1 var(--num);color:#fff}.card .code small{margin-left:10px;font:400 14px var(--sans);color:var(--dim)}
+.card .stat{grid-template-columns:8em minmax(0,1fr) 2em;min-height:44px;--k:var(--cyan)}.card .stat[aria-pressed=true]{color:var(--hot);background:linear-gradient(90deg,rgba(98,216,255,.22),transparent)}
+.card .stat:disabled{cursor:default;color:var(--dim);background:none}
+.card .link{margin:16px 0 0}.card .link .st{margin-right:8px}
+.side{display:grid;gap:16px}
+/* 大株主の比率の推移: 階段の線。押すと数字の表が開く */
+.trends .head{padding-bottom:6px}.trends .head p{margin-top:8px}.trends>div:last-child{padding-bottom:18px}
+.trend .name span b{font:500 30px/1 var(--num);color:#fff}
+.chart{position:relative;height:54px;margin:10px 4px 4px}.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none}
+.chart path{stroke:var(--cyan);stroke-width:2;vector-effect:non-scaling-stroke}.chart .was{stroke-width:1.5;stroke-dasharray:3 4;opacity:.75}
+.chart i{position:absolute;width:6px;height:6px;margin:-3px;background:var(--hot);box-shadow:0 0 6px var(--cyan)}
+.ends{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--dim)}
+.docs .head{padding-top:36px}.docs .head p{margin-top:8px}.docs>div:last-child{padding-bottom:18px}
+.empty{padding:22px 16px 26px;color:var(--dim)}
+/* 新着の受け取り方。RSSのURLと、登録のしかた */
+.feed{width:min(600px,calc(100vw - 20px));max-width:none;max-height:none;margin:auto;padding:0;border:0;background:none;color:inherit}
+.feed[data-augmented-ui]{--aug-inlay-bg:linear-gradient(#0c2f42,#050e18 240px)}.feed::backdrop{background:rgba(1,5,10,.86)}
+.feed>div{max-height:calc(100dvh - 104px);overflow:auto;overscroll-behavior:contain;padding:36px 22px 14px}
+.feed h2{outline:0}.feed p{font-size:15px;line-height:1.65}.feed .dim{font-size:14px;color:var(--dim)}.feed>div>p{margin-top:10px}
+.feed ol{list-style:none;margin:0;padding:0}.feed li{margin-top:18px}.feed h3{margin:0;font-size:16px;font-weight:700;color:var(--hot)}
+.feed .pick{grid-template-columns:1fr;margin:8px 0 6px}.feed .pick select{font-size:16px}
+.url{display:block;margin-top:8px;padding:9px 12px;background:var(--band);font:500 17px/1.4 var(--num);color:#fff;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.feed dl{margin:6px 0 0}.feed dt{margin-top:10px;font-weight:700}.feed dd{margin:0;font-size:15px;line-height:1.65}
+.feed .link+.dim{min-height:1.65em;margin-top:6px;text-align:center}.feed li:last-child{margin-top:2px}.feed .shut{width:calc(100% - 44px);margin:12px 22px 24px}
+footer{max-width:1640px;margin:auto;padding:0 max(16px,2vw) 50px;color:var(--dim);font-size:14px}
+footer p{margin:0 0 6px;max-width:75ch}
+nav{display:none}
+@media(max-width:1240px){.cockpit{grid-template-columns:minmax(0,1fr) 350px minmax(0,1fr);column-gap:36px}main{grid-template-columns:repeat(2,minmax(0,1fr))}.gname{font-size:17px}.gname .hex{padding:0 21px}.gname b{font-size:70px}.gname small{display:none}.stat{grid-template-columns:8em minmax(0,1fr) 2.4em;gap:8px}}
+@media(max-width:959px){.cockpit{grid-template:"core core" auto "a c" auto "d b" auto/1fr 1fr;gap:22px 36px}.lines{display:none}.gauge{min-height:0;align-self:start}.gname{border-bottom:1px solid var(--edge)}}
+@media(min-width:1101px) and (max-width:1439px){.tools{flex-basis:590px}#feed span{position:absolute;clip-path:inset(50%)}#feed{padding:0 19px}#feed .st{margin-right:0}}
+@media(min-width:960px) and (max-width:1120px){.title{--s:calc(var(--w)*.148)}.gauge[data-augmented-ui]{padding:18px 14px 10px}.gname b{font-size:46px}.gname{font-size:15px;letter-spacing:.02em}.gname .hex{padding:0 18px}}
+@media(max-width:719px){
+ header{padding:14px 14px 10px;gap:8px}.title{--w:min(84vw,330px);--h:56.3px;--s:calc(var(--w)*.126)}.scope{width:calc(var(--s)*1.35);stroke-width:1.1}.strip{letter-spacing:.13em}.lead{display:none}.tools{flex-basis:100%;gap:8px}.fav{padding:0 20px}.fav span{position:absolute;clip-path:inset(50%)}.fav .st{margin-right:0}#feed{padding:0 19px}
+ .notice{margin:0 14px 10px}
+ /* スマホ: 左にレーダー、右に4分類の件数。分類の切り替えは親指の届く下側 */
+ .cockpit{margin:0 14px;padding:0;grid-template:"core a" auto "core c" auto "core d" auto "core b" auto/158px minmax(0,1fr);gap:0 16px}
+ .gauge .stat,#aim{display:none}
+ .core{justify-content:center}.dial{width:138px;margin:4px 0 24px}.hub b{font-size:18px;font-weight:600}.hub span{font-size:12px;line-height:1.1;margin:0}
+ .arc{stroke-width:14}.blip{r:4px}.cbot{font-size:14px;line-height:1.45;white-space:nowrap}.cbot .status{display:block;margin:0}
+ .gauge{min-height:0;align-self:stretch}
+ .gauge+.gauge .gname{border-top:1px solid var(--line)}
+ .gname{min-height:46px;padding:0;align-items:center;border-bottom:0;font-size:15px;letter-spacing:.02em}.gname b{font-size:42px;line-height:1}.gname .hex{padding:0;height:auto}.gname .hex::before,.gname .hex::after,.gname small{display:none}
+ main{display:block;padding:12px 14px 90px}main>section{display:none}main>section.on{display:block}
+ main .head h2,main .head .tag,main .head .note{display:none}.head{padding:20px 14px 14px}.list[data-augmented-ui]{--aug-tr1:14px;--aug-tr-extend1:22px}.pick{margin-top:6px}
+ .face{padding:13px 14px 14px}.inner{padding:0 14px 14px}.day,.empty{padding-left:14px;padding-right:14px}.name{font-size:17px}
+ nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:linear-gradient(rgba(2,7,13,.86),#02070d 40%);padding:9px 8px calc(9px + env(safe-area-inset-bottom))}
+ nav button{--h:46px;font-size:13.5px;white-space:nowrap;font-weight:500;line-height:1.2;padding:0;color:#b9cbd8;cursor:pointer;transition:color var(--fast)}
+ nav button:not([aria-pressed=true])::after{opacity:.4}
+ nav button:not([aria-pressed=true])::before{opacity:.6}
+ nav button[aria-pressed=true]::before{filter:none!important;background:linear-gradient(#0e5570,#127a9c)}
+ .search input{padding:0 26px;font-size:16px;letter-spacing:-.02em}
+ .favs{padding-bottom:14px}.chip{padding:0 22px}
+ .firm{grid-template-columns:minmax(0,1fr);padding:4px 14px 90px;gap:14px}
+ .firm .back{position:fixed;inset:auto 0 0;z-index:5;justify-self:stretch;background:linear-gradient(rgba(2,7,13,.86),#02070d 40%);padding:9px 14px calc(9px + env(safe-area-inset-bottom))}.firm .back button{width:100%}
+ .status{font-size:11px;letter-spacing:.04em}.status::before{margin-right:6px!important}
+ nav button[aria-pressed=true]{color:#fff;font-weight:700}
+ footer{padding-bottom:96px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(max-width:374px){.cockpit{grid-template-columns:134px minmax(0,1fr);gap:0 12px}.dial{width:120px}.hub b{font-size:15px}.gname{font-size:14px;letter-spacing:0;gap:4px}.gname b{font-size:36px}nav button{--d:15px;font-size:12.5px}.cbot{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="title">
+   <svg class="scope" viewBox="0 0 64 64" aria-hidden="true"><path class="beam" d="M32 32L50.4 13.6A26 26 0 0 0 32 6z"/>
+    <path pathLength="100" d="M20 3H44L61 20V29"/><path pathLength="100" d="M61 44L44 61H29"/><path pathLength="100" d="M14 55L3 44V20L9 14"/>
+    <circle pathLength="100" cx="32" cy="32" r="15"/><path class="hot" pathLength="100" d="M32 32L50.4 13.6"/><path pathLength="100" d="M32 0V12M32 52V64M0 32H12M52 32H64M28 32H36M32 28V36"/><rect x="42" y="18" width="4" height="4"/></svg>
+   <div class="lock"><div class="over" aria-hidden="true"><span class="sys">SYS-04 / JP-FSA</span><i class="ln a"></i></div><h1><span class="kj">開示</span><span class="kn">レーダー</span></h1><div class="under" aria-hidden="true"><span class="strip">EDINET DISCLOSURE RADAR <i>// LIVE</i></span><i class="ln c"></i></div><i class="ln b"></i><i class="ln v"></i><i class="ln d"></i></div></div><p class="lead">会社や大株主が国に出した書類を、4つに分けて新しい順に並べています。</p></div>
+  <div class="tools"><button class="hex fav" id="fav" type="button" aria-pressed="false"><span>お気に入り</span><b>0</b></button><button class="hex fav" id="feed" type="button" aria-haspopup="dialog"><span>新着を受け取る</span></button><div class="search hex"><label for="q">会社名・コード・株主名で探す</label><input id="q" type="search" autocomplete="off" placeholder="会社名・コード・株主名で探す"></div></div>
+</header>
+<p class="notice" id="notice" role="status" hidden></p>
+<div class="cockpit rest" id="cockpit">
+  <svg class="lines" id="lines" aria-hidden="true"></svg>
+  <div class="core">
+    <div class="dial" id="dial" aria-hidden="true"></div>
+    <p class="cbot"><span class="status" id="status">SYNCING</span><span id="stamp" aria-live="polite">読み込んでいます…</span><em id="aim">点は直近の提出日の書類。外側ほど新しい</em></p>
+  </div>
+</div>
+<nav id="tabs" aria-label="分類"></nav>
+<main id="main"><div class="favs" id="favs" hidden></div></main>
+<div class="firm" id="firm"></div>
+<dialog class="list feed" id="feeds" aria-labelledby="feeds-title"><div>
+  <h2 class="mark" id="feeds-title" tabindex="-1" autofocus><span>新着を受け取る</span></h2>
+  <p>新しい書類が出ると、いつも使っているアプリに届きます（RSSというしくみ）。会員登録はいりません。</p>
+  <ol>
+    <li><h3>受け取る内容を選ぶ</h3><div class="pick"><span class="hex"><select id="feeds-pick" aria-label="受け取る内容"></select></span></div><p class="dim" id="feeds-note"></p></li>
+    <li><h3>このURLをコピーする</h3><code class="url" id="feeds-url"></code><button class="link hex" id="feeds-copy" type="button">URLをコピー</button><p class="dim" id="feeds-done" role="status"></p></li>
+    <li><h3>受け取りたいアプリに登録する</h3><dl>
+      <dt>RSSリーダー（Feedly、Inoreaderなど）</dt><dd>「フィードを追加」などの欄に、URLを貼り付けます。はじめての方はこちらが簡単です。</dd>
+      <dt>Slack</dt><dd>Slackに「RSS」アプリを追加し、受け取りたいチャンネルで次の1行を送ります。<code class="url" id="feeds-slack"></code></dd>
+      <dt>Discord</dt><dd>MonitoRSSなど、RSSに対応したボットをサーバーに追加し、そのボットにURLを登録します。</dd></dl></li>
+  </ol>
+  <p class="dim">平日の日中に、約1時間おきに更新しています。届くまでの時間は、使うアプリによって変わります。</p>
+</div><button class="link hex shut" id="feeds-shut" type="button">閉じる</button></dialog>
+<footer>
+  <p>出典：<a href="https://disclosure2.edinet-fsa.go.jp/">EDINET閲覧（提出）サイト</a>（金融庁）。同サイトの書類の情報をもとに、開示レーダーが抜き出し・分類・計算をして作成しています。国や金融庁が作成したものではありません。</p>
+  <p>テスト公開中です。自動で読み取っているため、誤りや抜けがあります。必ずリンク先の書類を確かめてください。投資の判断をすすめるものではありません。</p>
+</footer>
+<script>
+const CATS=[
+ ['holders','大株主の動き','大株主','発行済株式の5%を超えて持つ株主の報告','MAJOR SHAREHOLDERS'],
+ ['buybacks','自社株買い','自社株買い','会社が自社の株を買った金額と進み具合','SHARE BUYBACKS'],
+ ['events','重要な出来事','出来事','代表者の交代や買収などの臨時の報告','MATERIAL EVENTS'],
+ ['results','決算の数字','決算','有価証券報告書・半期報告書の主な数字','FINANCIAL RESULTS']];
+const FIRST=15,STEP=40,$=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+let data=null,shown={},opened=new Set(),first=true;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+// 大きな数字。単位(億円・%)だけ小さくする
+const big=t=>{const p=el('p','big'),b=el('b'),n=t.search(/[^\d.,−-]+$/);b.append(n>0?t.slice(0,n):t);if(n>0)b.append(el('u','',t.slice(n)));p.append(b);return p};
+const day=d=>{const t=new Date(d+'T00:00:00+09:00');return `${+d.slice(5,7)}月${+d.slice(8,10)}日（${'日月火水木金土'[new Date(t.getTime()+324e5).getUTCDay()]}）`};
+const date=d=>`${+d.slice(0,4)}年${+d.slice(5,7)}月${+d.slice(8,10)}日`;
+const span=c=>c==='buybacks'?'5週間':'2週間';
+const pct=n=>n.toFixed(2)+'%';
+function yen(n){const a=Math.abs(n),s=n<0?'−':'';
+ if(a>=1e12)return s+(a/1e12).toLocaleString('ja-JP',{maximumFractionDigits:2})+'兆円';
+ if(a>=1e8){const v=a/1e8;return s+v.toLocaleString('ja-JP',{maximumFractionDigits:v>=100?0:1})+'億円'}
+ return s+(a<1e4?a.toLocaleString('ja-JP')+'円':Math.round(a/1e4).toLocaleString('ja-JP')+'万円')}
+const stock=n=>n>=1e8?(n/1e8).toLocaleString('ja-JP',{maximumFractionDigits:1})+'億株':n>=1e4?(n/1e4).toLocaleString('ja-JP',{maximumFractionDigits:n>=1e6?0:1})+'万株':n.toLocaleString('ja-JP')+'株';
+function change([now,before]){
+ if(before==null)return '';
+ if(before>0&&now>=0){const c=(now/before-1)*100;return (c>=0?'+':'−')+Math.abs(c).toLocaleString('ja-JP',{maximumFractionDigits:1})+'%'}
+ if(before>0)return '赤字に転落';
+ return now>0?'黒字に転換':before<0&&now<0?(now>before?'赤字が縮小':'赤字が拡大'):''}
+
+// 自社株買い: 使った割合は、金額と株数のうち進んでいる方(どちらかが上限に届くと終わるため)
+const used=p=>p.rate?Math.max(...p.rate):p.max&&p.total?Math.max(...[0,1].filter(n=>p.max[n]>0).map(n=>p.total[n]/p.max[n]*100),0):null;
+const plans=i=>i.detail.plans||[];
+const bought=i=>plans(i).reduce((sum,p)=>sum+(p.month?p.month[1]:0),0);
+const progress=i=>Math.max(-1,...plans(i).map(p=>used(p)??-1));
+const moved=i=>i.detail.before==null||i.detail.ratio>100||i.detail.before>100?null:i.detail.ratio-i.detail.before;
+const grew=i=>{const p=i.detail.profit;return p&&p[1]!=null?p[0]-p[1]:null};
+const VIEWS={
+ holders:{show:[['すべて'],['増えた',i=>moved(i)>0],['減った',i=>moved(i)<0],['初めての報告',i=>i.detail.ratio!=null&&i.detail.before==null]],
+  sort:[['新しい順'],['増えた幅の順',i=>moved(i)??-1e3],['減った幅の順',i=>-(moved(i)??1e3)],['比率の高い順',i=>i.detail.ratio<=100?i.detail.ratio:-1]]},
+ buybacks:{show:[['すべて'],['買った会社',i=>bought(i)>0],['上限の9割以上',i=>progress(i)>=90],['消却した会社',i=>i.detail.retired]],
+  sort:[['新しい順'],['買った額の順',bought],['上限額の順',i=>Math.max(-1,...plans(i).map(p=>p.max?p.max[1]:-1))],['進み具合の順',progress]]},
+ events:{show:[['総会の結果を除く',i=>i.detail.kind!=='総会の結果'||i.detail.flag],['すべて']],sort:null},
+ results:{show:[['すべて'],['純利益が増えた',i=>grew(i)>0],['純利益が減った',i=>grew(i)<0]],
+  sort:[['新しい順'],['売上の順',i=>i.detail.sales?i.detail.sales[0]:-1]]}};
+
+// 動きは「出てくるとき」だけ。出たあとの会社名・数字・文は動かさない
+function rise(nodes,start=0){if(calm.matches)return;nodes.slice(0,12).forEach((n,k)=>n.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:320,delay:start+k*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))}
+function count(node,to,ms=900){ // 数え上げるのは件数だけ。金額・比率・株数は、途中の値を本当の値と見間違えるので動かさない
+ if(calm.matches||document.hidden){node.textContent=to.toLocaleString('ja-JP');return}
+ const from=+node.textContent.replace(/,/g,''),t0=performance.now();node.dataset.n=to;
+ const step=t=>{if(+node.dataset.n!==to)return;const p=Math.min(1,(t-t0)/ms),e=1-(1-p)**3;node.textContent=Math.round(from+(to-from)*e).toLocaleString('ja-JP');if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function seg(value){const b=el('span','seg'),i=el('i');i.style.setProperty('--v',Math.max(0,Math.min(value,100))/100);b.append(i);b.setAttribute('aria-hidden','true');return b}
+function meter(value,mark){const box=el('div','gaugebar');box.append(seg(value));
+ if(mark!=null){const m=el('b');m.style.left=`calc(${Math.min(mark,100)}% - 1px)`;box.append(m)}
+ box.setAttribute('aria-hidden','true');return box}
+function rows(list){const t=el('table');for(const[n,...cells]of list){const r=el('tr'),h=el('th','',n);h.scope='row';r.append(h,...cells.map(c=>el('td',/^\+|黒字に|縮小/.test(c)?'up':/^−.*%$|赤字に|拡大/.test(c)?'down':'',c)));t.append(r)}return t}
+const month=d=>d.asof?+d.asof.slice(5,7)+'月':'この月';
+function plan(p,d){
+ const box=el('div','plan'),u=used(p),list=[];
+ if(d.plans.length>1)box.append(el('p','text',p.month?`${month(d)}に買った額 ${yen(p.month[1])}（${stock(p.month[0])}）`:`${month(d)}に買った額は読み取れませんでした`));
+ if(p.total)list.push(['これまで',yen(p.total[1]),stock(p.total[0])]);
+ if(p.max)list.push(['上限',yen(p.max[1]),stock(p.max[0])]);
+ if(u!=null){const rate=n=>p.rate?p.rate[n].toFixed(1)+'%':p.max[n]>0?(p.total[n]/p.max[n]*100).toFixed(1)+'%':'';list.push(['進み具合',rate(1),rate(0)])}
+ if(list.length)box.append(rows(list));
+ const size=p.max&&p.max[0]>0&&d.issued?`上限は発行済株式の${(p.max[0]/d.issued*100).toFixed(1)}%分`:'';
+ box.append(el('p','sub',[p.from===p.to?date(p.from)+'の1日だけ':p.to?`期間は${date(p.to)}まで`:`期間は${date(p.from)}から`,size].filter(Boolean).join('、')));
+ if(!p.max)box.append(el('p','sub','上限の金額は読み取れませんでした。書類で確かめてください。'));
+ if(p.check)box.append(el('p','sub','書類の中の数字どうしが合わない所があります。書類で確かめてください。'));
+ return box}
+// 一覧に出す要点
+function body(i,box){
+ const d=i.detail||{};
+ if(i.cat==='holders'){
+  box.append(el('p','sub',i.filer));
+  if(d.ratio>100||d.before>100)box.append(el('p','sub','比率が100%を超える値で書かれています。書類で確かめてください。'));
+  else if(d.ratio!=null){
+   const r=big(pct(d.ratio)),x=moved(i),same=x!=null&&Math.abs(x)<.005;
+   r.append(' ',el('small',x==null||same?'':x>0?'up':'down',x==null?'前回の記載なし':same?'前回と同じ':`${x>0?'▲ +':'▼ −'}${Math.abs(x).toFixed(2)}`));
+   if(x!=null&&!same)r.append(' ',el('small','',`前回 ${pct(d.before)}`));
+   box.append(r,meter(d.ratio,d.before))}
+ }else if(i.cat==='events'){
+  if(d.kind)box.append(el('span','kind',d.kind));
+  if(d.flag)box.append(el('span','flag',d.flag));
+  if(d.text)box.append(el('p','text',d.text));
+  else if(i.state==='ok')box.append(el('p','sub','内容は書類で確かめてください。'));
+ }else if(i.cat==='results'){
+  const list=[['売上など',d.sales],['営業利益',d.operating],['純利益',d.profit]].filter(r=>r[1]);
+  const end=i.period||i.title.match(/\d{4}\/\d\d\/\d\d(?=[)）]\s*$)/)?.[0]; // 訂正書類は一覧に期間が無いので、書類の名前から読む
+  box.append(el('p','sub',`${i.title.split('－')[0].split('-')[0].trim()}${end?`（${+end.slice(0,4)}年${+end.slice(5,7)}月${i.title.includes('半期')?'期の前半':'まで'}${d.basis?'・'+d.basis:''}）`:''}`));
+  if(list.length)box.append(rows(list.map(([n,v])=>[n,yen(v[0]),change(v)])));
+ }else{
+  if(d.retired)box.append(el('span','flag',`${stock(d.retired[0])}を消却`));
+  if(d.plans){
+   const known=d.plans.filter(p=>p.month),sum=bought(i),lead=[...d.plans].sort((a,b)=>(b.month?b.month[1]:0)-(a.month?a.month[1]:0))[0],u=used(lead);
+   if(sum>0){const b=big(yen(sum));b.append(' ',el('small','',`${month(d)}に買った額（${stock(known.reduce((n,p)=>n+p.month[0],0))}）`));box.append(b)}
+   else box.append(el('p','big none',known.length===d.plans.length?`${month(d)}は買っていません`:`${month(d)}に買った額は読み取れませんでした`));
+   if(u!=null){const m=meter(u);if(u>=90)m.style.setProperty('--k','var(--amber)');box.append(m)}
+   if(lead.max&&lead.total)box.append(el('p','sub',`上限${yen(lead.max[1])}のうち${yen(lead.total[1])}を取得${d.plans.length>1?`（ほか${d.plans.length-1}つの買い付け）`:''}`));
+  }else if(d.nothing)box.append(el('p','sub','取締役会の決議による買い付けの記載はありません。'));
+  else if(i.state==='ok')box.append(el('p','sub','買い付けの金額を読み取れませんでした。書類で確かめてください。'));
+ }
+ if(i.state==='wait')box.append(el('p','sub','中身を読み取り中です'));
+ if(i.state==='none')box.append(el('p','sub','PDFだけで提出された書類です。自動では読み取れないため、書類で確かめてください。'));
+ if(i.state==='error')box.append(el('p','sub','中身を読み取れませんでした'));
+}
+// 開いたときに出す詳細
+function detail(i){
+ const d=i.detail||{},box=el('div','inner');
+ if(i.cat==='buybacks'&&d.plans)box.append(...d.plans.map(p=>plan(p,d)));
+ if(d.purpose)box.append(el('p','sub','目的：'+d.purpose));
+ box.append(el('p','sub',`${i.title}${i.cat==='holders'||!i.filer||i.filer===i.company?'':'、提出 '+i.filer}、${day(i.at.slice(0,10))} ${i.at.slice(11,16)}に提出`));
+ const a=el('a','link hex','EDINETで書類を開く');a.href=`https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?${encodeURIComponent(i.id)},,`;a.target='_blank';a.rel='noopener';
+ box.append(a);
+ if(i.code&&!firm){const c=el('a','link hex','この会社のページを見る');c.href='#c/'+i.code;box.append(c)}
+ return box}
+// 訂正書類: 新しい決算や売買と見間違えないよう、いつの書類の何を直したかを先に出す
+function fixed(i){const f=i.fix||{},p=el('p','text fixed');
+ p.append(el('span','flag',f.gone?'取り下げ':'訂正'),`${f.of?date(f.of):'以前'}に出した書類の${f.gone?'取り下げ':'訂正'}です。${f.text?'直した所：'+f.text:''}`);return p}
+function item(i,dated){
+ const box=el('article','item'),face=el('div','face'),b=el('button','row'),fold=el('div','fold'),hold=el('div'),label=CATS.find(c=>c[0]===i.cat)[1];b.type='button';fold.id=(firm?'f-':'d-')+i.id;b.setAttribute('aria-controls',fold.id);
+ b.setAttribute('aria-label',`${i.company||''} ${label}の詳細`);
+ const n=el('div','name'),m=el('span','');
+ if(firm)n.append(el('div','who',label));
+ else if(i.code){const a=el('a','who',i.company||i.code);a.href='#c/'+i.code;n.append(star(i.code,i.company),a)}
+ else n.append(i.company||'（対象の会社を読み取れていません）');
+ if(i.code&&!firm)m.append(el('b','',i.code),' ');m.append(dated?`${+i.at.slice(5,7)}/${+i.at.slice(8,10)}`:(i.at||'').slice(11,16),el('i'));n.append(m);
+ face.append(n);if(i.fixed)face.append(fixed(i));body(i,face);face.append(b);fold.append(hold);box.append(face,fold);
+ const set=on=>{if(on&&!hold.firstChild)hold.append(detail(i));box.classList.toggle('open',on);b.setAttribute('aria-expanded',on);on?opened.add(i.id):opened.delete(i.id)};
+ if(opened.has(i.id))set(true);else b.setAttribute('aria-expanded',false);
+ b.onclick=()=>{const on=!box.classList.contains('open');if(on&&!hold.firstChild){hold.append(detail(i));void fold.offsetHeight}set(on)};
+ return box}
+function kinds(){ // 出来事の種類は、届いている書類にあるものだけを選べるようにする
+ const box=$('events-show'),now=box.value,count={};
+ for(const i of data.items)if(i.cat==='events'&&i.detail.kind)count[i.detail.kind]=(count[i.detail.kind]||0)+1;
+ VIEWS.events.show.length=2;
+ for(const k of Object.keys(count).sort((a,b)=>count[b]-count[a]))VIEWS.events.show.push([`${k}（${count[k]}）`,i=>i.detail.kind===k,k]);
+ box.replaceChildren(...VIEWS.events.show.map(v=>new Option(v[0],v[2]||v[0])));
+ box.value=[...box.options].some(o=>o.value===now)?now:VIEWS.events.show[0][0]}
+// only: 描き直す分類。move: 行を順番に出すか
+function draw(only,move){
+ if(!data||firm)return; // 会社ページを開いている間は描かず、戻るときに描き直す
+ const q=$('q').value.normalize('NFKC').trim().toLowerCase();
+ for(const[c]of CATS){
+  if(only&&only!==c)continue;
+  const list=$(c+'-list'),show=$(c+'-show'),sort=$(c+'-sort'),view=VIEWS[c];list.replaceChildren();
+  const all=data.items.filter(i=>i.cat===c),keep=view.show[show.selectedIndex][1],by=sort&&view.sort[sort.selectedIndex][1];
+  show.classList.toggle('set',show.selectedIndex>0);if(sort)sort.classList.toggle('set',sort.selectedIndex>0);
+  // 言葉で探しているときは、出来事の「総会を除く」で隠れないようにする
+  let hit=q?all.filter(i=>[i.company,i.code,i.filer].join(' ').toLowerCase().includes(q)):all;
+  if(favOnly)hit=hit.filter(i=>favs.has(i.code));
+  if(keep&&!((q||favOnly)&&c==='events'&&show.selectedIndex===0))hit=hit.filter(keep);
+  if(by)hit=hit.map(i=>[by(i),i]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  const latest=all.length?all[0].at.slice(0,10):null;
+  $(c+'-count').textContent=!latest?span(c)+'で0件':hit.length<all.length?`${all.length}件のうち${hit.length}件を表示`:`${day(latest)}に${all.filter(i=>i.at.startsWith(latest)).length}件、${span(c)}で${all.length}件`;
+  let last='';const max=shown[c]||FIRST;
+  for(const i of hit.slice(0,max)){const d=i.at.slice(0,10);if(!by&&d!==last){list.append(el('h3','day',day(d)));last=d}list.append(item(i,by))}
+  if(!hit.length)list.append(el('p','empty',all.length?favOnly?'お気に入りの会社の書類はありません。':'この条件に合う書類はありません。':data.errors.length?'取得できていない日があります。':`この${span(c)}に提出された書類はありません。`));
+  if(hit.length>max){const b=el('button','more hex',`続きを見る（あと${hit.length-max}件）`);b.onclick=()=>{shown[c]=max+STEP;draw(c);const added=[...list.querySelectorAll('.item')].slice(max);rise(added);grow(list,0);if(added[0])added[0].querySelector('.row').focus({preventScroll:true})};list.append(b)}
+  if(move){rise([...list.children]);grow(list,60)}
+ }}
+// お気に入り: このブラウザの中にだけ保存する({証券コード: 会社名})。外へは送らない。保存できない設定でも、開いている間は使える
+const readFavs=()=>{try{return new Map(JSON.parse(localStorage.getItem('radar.favs')||'[]').filter(f=>/^[0-9A-Z]{4}$/.test(f[0])))}catch{return new Map()}};
+let favs=readFavs(),favOnly=false,firm=null,only=null,left=0;
+function mark(){const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','st');s.setAttribute('aria-hidden','true');p.setAttribute('d','M12 1.8l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.5l-6.3 3.6 1.5-7.1L1.8 9.2 9 8.4z');s.append(p);return s}
+function star(code,name){const b=el('button','star');b.type='button';b.dataset.code=code;b.setAttribute('aria-label',`${name||code}をお気に入りに登録`);b.setAttribute('aria-pressed',favs.has(code));b.append(mark());b.onclick=()=>like(code,name);return b}
+function like(code,name){favs.has(code)?favs.delete(code):favs.set(code,name||code);
+ try{localStorage.setItem('radar.favs',JSON.stringify([...favs]))}catch{}
+ liked()}
+function liked(){
+ for(const b of document.querySelectorAll('.star'))b.setAttribute('aria-pressed',favs.has(b.dataset.code));
+ $('fav').querySelector('b').textContent=favs.size;$('fav').setAttribute('aria-label',`お気に入りの会社だけを表示、${favs.size}社`);$('fav').setAttribute('aria-pressed',favOnly);
+ if(!data)return;if(firm)company();if(favOnly){strip();draw()}}
+function strip(){const box=$('favs');box.hidden=!favOnly;if(!favOnly)return;
+ box.replaceChildren(el('p','',favs.size?'お気に入りの会社だけを表示しています。登録はこのブラウザの中にだけ保存されます。':'まだ登録がありません。会社名の左にある星を押すと登録できます。'));
+ for(const[code,name]of favs){const a=el('a','chip hex');a.href='#c/'+code;a.append(el('span','',name),el('b','',data.items.filter(i=>i.code===code).length));box.append(a)}}
+$('fav').prepend(mark());
+
+// 新着の受け取り(RSS)。URLは今開いている場所から作るので、サイトの場所が変わっても直さなくてよい
+const wave=()=>{const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','st rss');s.setAttribute('aria-hidden','true');p.setAttribute('d','M5 19h.1M5 12a7 7 0 0 1 7 7M5 5a14 14 0 0 1 14 14');s.append(p);return s};
+function feeds(code,name){
+ const pick=$('feeds-pick');pick.replaceChildren(...(code?[new Option(name,code)]:[]),new Option('全社の新着','all'),...CATS.map(([c,label])=>new Option(`${label}（全社）`,c)));
+ pick.onchange=()=>{
+  const v=pick.value,url=new URL(`rss/${v}.xml`,location.href).href,days={};for(const i of data?.items||[])if(v==='all'||i.cat===v){const d=i.at.slice(0,10);days[d]=(days[d]||0)+1}
+  $('feeds-url').textContent=url;$('feeds-slack').textContent='/feed subscribe '+url;$('feeds-done').textContent='';
+  $('feeds-note').textContent=v===code?'この会社の4分類の書類が、すべて届きます。':`多い日は、1日に${Math.max(0,...Object.values(days))}件ほど届きます。`};
+ pick.onchange();$('feeds').showModal();$('feeds').firstElementChild.scrollTop=0}
+$('feed').prepend(wave());$('feed').onclick=()=>feeds();$('feeds').dataset.augmentedUi='tl-clip tr-clip-x br-clip bl-clip b-clip-x both';
+$('feeds-shut').onclick=()=>$('feeds').close();$('feeds').onclick=e=>{if(e.target===$('feeds'))$('feeds').close()};
+$('feeds-copy').onclick=async()=>{let ok=true;
+ try{await navigator.clipboard.writeText($('feeds-url').textContent)}catch{getSelection().selectAllChildren($('feeds-url'));try{ok=document.execCommand('copy')}catch{ok=false}}
+ $('feeds-done').textContent=ok?'コピーしました':'コピーできませんでした。URLを長押しして写してください。'};
+$('fav').onclick=()=>{if(!data)return;const back=!!firm;favOnly=back||!favOnly;if(back)leave();shown={};liked();strip();draw(null,true);if(favOnly){const y=$('main').getBoundingClientRect().top;scrollBy({top:y-12,behavior:calm.matches||back?'auto':'smooth'})}};
+addEventListener('storage',e=>{if(e.key==='radar.favs'){favs=readFavs();liked()}});
+
+// 会社別の画面(#c/証券コード)。4分類の書類を、新しい順に1つの流れで見せる
+// これまでに集めた書類は、会社ごとのファイル(history/コード.json)から読む。無い(404)と読めなかったを区別する
+let past={};
+async function recall(){
+ const code=firm,stamp=data.generated_at;if(past.code===code&&past.stamp===stamp&&past.state!=='error')return;
+ if(past.code!==code)past={code,state:'load'};
+ let next;try{const r=await fetch(`history/${code}.json?t=${encodeURIComponent(stamp)}`);if(r.status===404)next={state:'none'};else if(r.ok)next={state:'ok',...await r.json()};else throw new Error(r.status)}catch{next={...past,state:'error'}}
+ if(firm!==code)return;
+ past={...next,code,stamp};tidy(past.items||[]);company();point()}
+const tidy=items=>{for(const i of items)if(i.fix?.gone)i.detail={}}; // 取り下げた書類の数字は、有効な数字に見えるので出さない
+const file=()=>[...new Map([...(past.code===firm&&past.items||[]),...data.items.filter(i=>i.code===firm)].map(i=>[i.id,i])).values()].sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:a.id<b.id?1:-1);
+// 比率の推移。横は比率が変わった日、縦はその株主の最小〜最大。点線は、最初の報告に書かれた「前回」(日付は分からない)
+function trend(t){
+ const P=t.points,last=P[P.length-1],gaps=t.gaps||{},prev=gaps[P.length-1]??(P.length>1?P[P.length-2][1]:t.start),x=prev==null?null:last[1]-prev,same=x!=null&&Math.abs(x)<.005;
+ const box=el('article','item trend'),face=el('div','face'),b=el('button','row'),fold=el('div','fold'),hold=el('div'),inner=el('div','inner'),n=el('div','name',t.name||'（株主名なし）'),m=el('span','');
+ m.append(el('b','',pct(last[1])),el('i'));n.append(m);face.append(n);
+ const sub=el('p','sub',`${date(last[0])}時点`);if(x!=null)sub.append(' ',el('span',same?'':x>0?'up':'down',same?'前回と同じ':`${x>0?'▲ +':'▼ −'}${Math.abs(x).toFixed(2)}`));else sub.append('、初めての報告');face.append(sub);
+ if(prev!=null){
+  const v=[...(t.start!=null?[t.start]:[]),...P.map(p=>p[1])],lo=Math.min(...v),hi=Math.max(...v),Y=r=>hi-lo<.005?50:90-(r-lo)/(hi-lo)*80,T=P.map(p=>+new Date(p[0])),a=t.start!=null?P.length>1?16:50:0,z=P.length>1?90:a;
+  const X=T.map(k=>P.length>1?a+(k-T[0])/(T[T.length-1]-T[0])*(z-a):a),c=el('div','chart'),s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 100 100');s.setAttribute('preserveAspectRatio','none');
+  const line=(d,k)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);if(k)p.setAttribute('class',k);s.append(p)};
+  if(t.start!=null)line(`M0 ${Y(t.start)}H${a}V${Y(P[0][1])}`,'was');
+  // 間の報告が見つからない所は点線にする(1つ前から直接変わったのではない)
+  const step=k=>`M${X[k-1]} ${Y(P[k-1][1])}H${X[k]}V${Y(P[k][1])}`,solid=P.slice(1).map((p,k)=>gaps[k+1]==null?step(k+1):'').join(''),lost=P.slice(1).map((p,k)=>gaps[k+1]==null?'':step(k+1)).join('');
+  if(lost)line(lost,'was');line(`${solid}M${X[P.length-1]} ${Y(last[1])}H100`);c.append(s);
+  P.forEach((p,k)=>{if(P.length>12&&k<P.length-1)return;const d=el('i');d.style.left=X[k]+'%';d.style.top=Y(p[1])+'%';d.title=`${date(p[0])} ${pct(p[1])}`;c.append(d)});c.setAttribute('aria-hidden','true');
+  const ends=el('p','ends');ends.append(el('span','',t.start!=null?`前回 ${pct(t.start)}`:`${date(P[0][0])} ${pct(P[0][1])}`),el('span','',P.length>1?`${P.length}回分`:''));face.append(c,ends)}
+ if(Object.keys(gaps).length)inner.append(el('p','sub','点線の所は、間の報告が見つかっていません。増減は、書類に書かれた前回の比率と比べています。'));
+ inner.append(rows([...[...P].reverse().map(p=>[date(p[0]),pct(p[1])]),...(t.start!=null?[['それより前',pct(t.start)]]:[])]));hold.append(inner);fold.append(hold);
+ b.type='button';b.setAttribute('aria-expanded',false);b.setAttribute('aria-label',`${t.name}の比率の推移を数字で見る`);b.onclick=()=>b.setAttribute('aria-expanded',box.classList.toggle('open'));face.append(b);box.append(face,fold);return box}
+const PANEL='tl-clip tr-clip-x br-clip bl-clip b-clip-x both';
+function company(){
+ const all=file(),name=(all.find(i=>i.cat!=='holders')||all[0])?.company||favs.get(firm)||'証券コード '+firm,on=favs.has(firm);
+ document.title=name+'｜開示レーダー';
+ const back=el('div','back'),b=el('button','hex','一覧に戻る');b.type='button';b.onclick=()=>history.state?.inside?history.back():leave();back.append(b);
+ const card=el('section','list card'),head=el('div','head'),h=el('h2','mark'),code=el('p','code',firm),fav=el('button','link hex');h.tabIndex=-1;h.append(el('span','',name));
+ code.append(el('small','','証券コード'));head.classList.add('in');head.append(h,code);
+ for(const[c,label]of CATS){const n=all.filter(i=>i.cat===c).length,s=el('button','stat');s.type='button';s.disabled=!n;s.setAttribute('aria-pressed',only===c);s.append(el('span','',label),seg(all.length?n/all.length*100:0),el('b','',n));
+  s.setAttribute('aria-label',`${label}だけを表示、${n}件`);s.onclick=()=>{only=only===c?null:c;company();$('firm').querySelectorAll('.stat')[CATS.findIndex(x=>x[0]===c)].focus({preventScroll:true})};head.append(s)}
+ fav.type='button';fav.setAttribute('aria-pressed',on);fav.append(mark(),on?'お気に入りから外す':'お気に入りに登録');fav.onclick=()=>{like(firm,name);$('firm').querySelector('.card .link').focus({preventScroll:true})};head.append(fav);
+ if(all.some(i=>i.state!=='wait')){const f=el('button','link hex');f.type='button';f.setAttribute('aria-haspopup','dialog');f.append(wave(),'この会社の新着を受け取る');f.onclick=()=>feeds(firm,name);head.append(f)}card.append(head);
+ const docs=el('section','list docs'),top=el('div','head in'),t=el('h2','mark'),list=el('div'),year=new Date().getFullYear()+'',max=shown.firm||FIRST*2,hit=all.filter(i=>!only||i.cat===only);t.append(el('span','','提出された書類'));
+ top.append(t,el('p','',only?`${CATS.find(c=>c[0]===only)[1]}の${hit.length}件を表示`:past.state==='ok'&&past.since?`${past.holders<past.since?`大株主の動きは${date(past.holders)}、ほかは`:''}${date(past.since)}から集めた書類、${all.length}件`:`直近2週間に出た書類（自社株買いは5週間）、${all.length}件`));
+ if(past.state==='error')top.append(el('p','','これまでの書類を読み込めませんでした。少し待ってから開き直してください。'));
+ let last='';for(const i of hit.slice(0,max)){const d=i.at.slice(0,10);if(d!==last){list.append(el('h3','day',(d.startsWith(year)?'':+d.slice(0,4)+'年')+day(d)));last=d}list.append(item(i))}
+ if(hit.length>max){const m=el('button','more hex',`続きを見る（あと${hit.length-max}件）`);m.type='button';m.onclick=()=>{shown.firm=max+STEP;company();$('firm').querySelectorAll('.docs .row')[max]?.focus({preventScroll:true})};list.append(m)}
+ if(!hit.length)list.append(el('p','empty','この期間に提出された書類はありません。'));
+ docs.append(top,list);card.dataset.augmentedUi=docs.dataset.augmentedUi=PANEL;
+ const side=el('div','side'),T=past.code===firm&&past.trends||[];side.append(card);
+ if(T.length){const s=el('section','list trends'),h=el('div','head in'),q=el('h2','mark'),l=el('div');q.append(el('span','','大株主の比率の推移'));h.append(q,el('p','','比率が変わった日で並べています。押すと数字が開きます。'));const n=shown.trend||5;l.append(...T.slice(0,n).map(trend));
+  if(T.length>n){const m=el('button','more hex',`ほかの大株主も見る（あと${T.length-n}）`);m.type='button';m.onclick=()=>{shown.trend=T.length;company();$('firm').querySelectorAll('.trends .row')[n]?.focus({preventScroll:true})};l.append(m)}
+  s.append(h,l);s.dataset.augmentedUi=PANEL;side.append(s)}
+ $('firm').replaceChildren(back,side,docs)}
+// 一覧へ戻るときは、元の位置に戻す
+function leave(){history.replaceState(null,'','#'+(document.querySelector('main>section.on')?.id||'holders'));route()}
+// RSSから書類を指定して来たとき(#c/証券コード/書類番号)は、その書類を開いて見せる。古い書類は、履歴を読み終えてから見つかる
+let want=null;
+function point(){
+ if(!want||!firm)return;const at=file().findIndex(i=>i.id===want);
+ if(at>=0){opened.add(want);only=null;shown.firm=Math.max(shown.firm||FIRST*2,at+1);company();const r=$('firm').querySelector(`[aria-controls="f-${want}"]`);r.closest('.item').scrollIntoView({block:'center'});r.focus({preventScroll:true})}
+ if(past.code===firm&&past.state!=='load')want=null} // 履歴を読むと描き直すので、読み終えるまでは覚えておく
+function route(){
+ const m=location.hash.match(/^#c\/([0-9A-Z]{4})(?:\/([0-9A-Z]+))?$/),was=firm;firm=m?m[1]:null;want=m?.[2]||null;$('feeds').close();if(firm===was){if(data)point();return}
+ if(firm&&!was)left=scrollY;only=null;delete shown.firm;delete shown.trend;
+ document.body.classList.toggle('at-firm',!!firm);
+ if(firm){if(data){company();recall();rise([...$('firm').children].slice(1));grow($('firm'),60)}scrollTo(0,0);$('firm').querySelector('h2')?.focus({preventScroll:true});if(data)point()}
+ else{$('firm').replaceChildren();document.title=TITLE;if(data)draw();if(CATS.some(c=>'#'+c[0]===location.hash))tab(location.hash.slice(1));scrollTo(0,left)}}
+const TITLE=document.title;
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#c/')&&!history.state&&!firm)history.replaceState({inside:true},'');route()});
+// 棒は0から伸ばす
+function grow(box,wait){if(calm.matches)return;box.classList.add('pre');void box.offsetWidth;setTimeout(()=>box.classList.remove('pre'),wait)}
+function tab(c,move){for(const[k]of CATS){$(k).classList.toggle('on',k===c);$('tab-'+k).setAttribute('aria-pressed',k===c)}if(move&&data){rise([...$(c+'-list').children]);grow($(c+'-list'),60)}}
+const phone=matchMedia('(max-width:719px)');
+function go(c){tab(c,phone.matches);if(phone.matches)focus(c);history.replaceState(null,'','#'+c);
+ const top=$(c).getBoundingClientRect().top;if(phone.matches?top<0:true)$(c).scrollIntoView({behavior:calm.matches||phone.matches?'auto':'smooth'})}
+function choose(c,what,label,options){const s=el('select');s.id=`${c}-${what}`;s.setAttribute('aria-label',label);s.append(...options.map(v=>new Option(v[0])));s.onchange=()=>{delete shown[c];draw(c,true)};const box=el('span','hex');box.append(s);return box}
+// 見出しは、画面に入ったときに一度だけ線が伸びて現れる
+const enter=new IntersectionObserver(list=>{for(const e of list)if(e.isIntersecting){e.target.classList.add('in');enter.unobserve(e.target)}},{threshold:.2});
+for(const[c,name,short,note,en]of CATS){
+ const s=el('section','list');s.id=c;s.dataset.c=c;s.dataset.augmentedUi='tl-clip tr-clip-x br-clip bl-clip b-clip-x both';const h=el('div','head'),n=el('p'),p=el('div','pick');n.id=c+'-count';
+ p.append(choose(c,'show',name+'の絞り込み',VIEWS[c].show));if(VIEWS[c].sort)p.append(choose(c,'sort',name+'の並び順',VIEWS[c].sort));else p.style.gridTemplateColumns='1fr';
+ const title=el('h2','mark'),tag=el('span','tag',en);tag.setAttribute('aria-hidden','true');title.append(el('span','',name));h.append(title,tag,el('p','note',note),n,p);enter.observe(h);const l=el('div');l.id=c+'-list';s.append(h,l);$('main').append(s);
+ const b=el('button','hex',short);b.id='tab-'+c;b.dataset.c=c;b.onclick=()=>go(c);$('tabs').append(b);
+ const g=el('section','gauge');g.id='g-'+c;g.dataset.c=c;$('cockpit').append(g)}
+// 上の数字のパネルは、枠を付ける幅があるときだけ
+const plate=()=>{for(const[c]of CATS)phone.matches?delete $('g-'+c).dataset.augmentedUi:$('g-'+c).dataset.augmentedUi='tl-clip t-clip-x tr-clip br-clip bl-clip both'};plate();phone.addEventListener('change',plate);
+tab(CATS.some(c=>'#'+c[0]===location.hash)?location.hash.slice(1):'holders');
+
+// 計器: 分類ごとの件数と内訳。内訳を押すと、その条件で一覧を絞り込む
+const STATS={holders:[[1,'plus'],[2,'minus'],[3,'cyan']],buybacks:[[1,'cyan'],[2,'amber'],[3,'cyan']],results:[[1,'plus'],[2,'minus']]};
+function gauges(){
+ for(const[c,name]of CATS){
+  const all=data.items.filter(i=>i.cat===c),view=VIEWS[c].show,box=$('g-'+c);
+  const list=(STATS[c]||[3,4,5].map(n=>[n,'cyan'])).filter(s=>view[s[0]]);
+  const head=el('button','gname'),label=el('span','hex',name),num=el('b','','0');head.type='button';head.append(label,el('small','',span(c)),num);head.onclick=()=>go(c);
+  box.replaceChildren(head);count(num,all.length);
+  for(const[n,color]of list){const hit=all.filter(view[n][1]).length,b=el('button','stat'),v=el('b','','0'),bar=seg(all.length?hit/all.length*100:0);
+   b.type='button';b.style.setProperty('--k',`var(--${color})`);b.append(el('span','',view[n][0].replace(/（.*/,'')),bar,v);count(v,hit);
+   b.setAttribute('aria-label',`${name}を「${view[n][0]}」で絞り込む、${hit}件`);b.onclick=()=>{$(c+'-show').selectedIndex=n;delete shown[c];draw(c,true);go(c)};box.append(b)}
+ }
+ grow($('cockpit'),first?200:0)}
+
+function svg(cls,parts,t){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','-200 -200 400 400');s.setAttribute('class',cls);if(t)s.style.setProperty('--t',t);
+ for(const[tag,a]of parts){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);s.append(e)}return s}
+const ring=(r,stroke,width,dash)=>['circle',{r,stroke,'stroke-width':width,...(dash?{'stroke-dasharray':dash}:{})}];
+// オーラを生きているように動かす。描いた画像(core-aura.webp)の光を、日食のコロナのように締め、明るい所を不規則に生まれさせる(一定の速さで回さない)。もやの模様は流さない(湯気に見える)。
+// 使えない端末と、動きを減らす設定では、元の画像のまま。光は細かくないので、小さめに描いて広げ、1秒30回に抑える
+const FLOW=`precision highp float;varying vec2 u;uniform sampler2D s;uniform float t;
+float h(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);vec2 e=vec2(0,1);
+ return mix(mix(mix(h(i),h(i+e.yxx),f.x),mix(h(i+e.xyx),h(i+e.yyx),f.x),f.y),mix(mix(h(i+e.xxy),h(i+e.yxy),f.x),mix(h(i+e.xyy),h(i+1.),f.x),f.y),f.z);}
+vec2 turn(vec2 v,float a){return vec2(v.x*cos(a)-v.y*sin(a),v.x*sin(a)+v.y*cos(a));}
+float glow(vec2 d,float k){vec2 q=d*1.15+.7*vec2(sin(k*.19)+sin(k*.071+2.),cos(k*.153)+sin(k*.097)); // 決まった道を回らず、不規則に生まれて、広がって、消える
+ return smoothstep(.3,.78,n(vec3(q,k*.3))*.68+n(vec3(d*2.3-q*.6+9.,k*.47+5.))*.32);}
+void main(){vec2 p=u-.5;float R=.187,r=length(p),o=max(r-R,0.)/(.5-R);if(r<.17||r>.499){gl_FragColor=vec4(0);return;}
+ vec2 d=p/r;float lead=glow(d,t),late=glow(d,t-.9),breath=n(vec3(t*.4,3.7,1.3))-.5; // 先に明るくなり、少し遅れて外へ伸びる
+ float far=R+(r-R)*(1.52-.56*late-.16*breath);vec4 c=vec4(0);
+ for(int k=0;k<10;k++)c+=texture2D(s,.5+turn(d,float(k)*.62832)*far)*.1; // 10方向の平均で、もやの模様を消す
+ float ray=1.+.34*(n(vec3(d*8.,t*.1))-.5)*smoothstep(.02,.2,o);
+ gl_FragColor=c*(.36+1.02*lead)*ray*(1.+.22*breath)*(1.-smoothstep(.36,.495,r));}`;
+function breathe(img){
+ if(calm.matches)return;const box=img.parentNode,cv=el('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:false,depth:false,powerPreference:'low-power'});if(!gl)return;
+ const pr=gl.createProgram();for(const[kind,src]of[[gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=p*vec2(.5,-.5)+.5;gl_Position=vec4(p,0,1);}'],[gl.FRAGMENT_SHADER,FLOW]]){const sh=gl.createShader(kind);gl.shaderSource(sh,src);gl.compileShader(sh);gl.attachShader(pr,sh)}
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const at=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+ for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ const time=gl.getUniformLocation(pr,'t');let clock=0,last=0,off=false;
+ const step=now=>{if(off)return;requestAnimationFrame(step);if(calm.matches||$('cockpit').classList.contains('rest')||now-last<30)return;
+  clock+=Math.min(now-last,100)/1000;last=now;const size=Math.round(Math.min(560,Math.max(280,box.offsetWidth*.5)));if(cv.width!==size){cv.width=cv.height=size;gl.viewport(0,0,size,size)}
+  gl.uniform1f(time,clock);gl.drawArrays(gl.TRIANGLES,0,3);box.classList.add('live')};
+ cv.addEventListener('webglcontextlost',()=>{off=true;box.classList.remove('live');cv.remove()});box.append(cv);requestAnimationFrame(step)}
+let dots=[],mode=null,near=null;
+function core(){
+ const box=$('dial');
+ if(!box.firstChild){
+  const sweep=el('div','sweep spin');sweep.style.setProperty('--t','7s');
+  const hub=el('div','hub'),mid=el('div'),body=el('img','body');body.src='core.webp';body.alt='';mid.append(el('b','','0'),el('span','','件'));hub.append(mid);
+  const aura=el('div','aura');const haze=el('img');haze.src='core-aura.webp';haze.alt='';aura.append(haze);if(haze.complete)breathe(haze);else haze.onload=()=>breathe(haze);
+  box.append(aura,body,el('div','glow'),el('div','sheen'),sweep,svg('spin',[ring(172,'rgba(214,244,255,.8)',1.5,'70 470.4')],'40s'),svg('fixed',[]),hub)}
+ dots=[];
+ for(const[c]of CATS){ // 直近の提出日の書類を点にする。半径は提出時刻(9時=内側、18時=外側)
+  const all=data.items.filter(i=>i.cat===c),last=all.length?all[0].at.slice(0,10):'';
+  all.filter(i=>i.at.startsWith(last)).slice(0,90).forEach((i,k)=>{const h=+i.at.slice(11,13)+i.at.slice(14,16)/60;dots.push({i,c,q:78+Math.max(0,Math.min(1,(h-9)/9))*55,u:.04+.92*((k*.618034+.5)%1),d:k%12*.02})})}
+ const now=svg('fixed',[...['arc','arc wire'].flatMap(k=>CATS.map(([c])=>[k,c])).map(([k,c])=>['circle',{class:k,'data-c':c,r:158,pathLength:360,'stroke-dasharray':'0 360',style:'transform:rotate(-90deg)'}]),
+  ...dots.map(o=>['circle',{class:'blip','data-c':o.c,r:2.6,style:`--d:${o.d}s;transform:rotate(-330deg) translateX(40px) scale(0)`}]),['circle',{class:'aim',r:8}]]);
+ box.querySelector('.fixed').replaceWith(now);dots.forEach((o,k)=>o.e=now.querySelectorAll('.blip')[k]);
+ void now.getBoundingClientRect();aim(null);
+ // 見せ場は1つだけ: 点と輪が組み上がる → 一瞬の間 → 灯りがともる。数字と一覧は待たせず、最初から読める
+ const lit=()=>$('cockpit').classList.add('lit');
+ if(first&&!calm.matches){setTimeout(place,120);setTimeout(lit,1550)}else{place();lit()}}
+// 輪と点を並べる。分類を選ぶと、その分類だけが円いっぱいに広がる。角度は点が重ならないように散らすだけで意味はない
+const home={};
+function place(){
+ const box=$('dial'),size={},from={},gap=7;let at=-90; // 真上から左回りに、大株主→自社株買い→出来事→決算
+ for(const[c]of CATS){const n=data.items.filter(i=>i.cat===c).length;size[c]=mode?(c===mode?360:0):data.items.length?n/data.items.length*360:0;at-=size[c];from[c]=at+gap/2;if(!mode)home[c]=[from[c],size[c]-gap]}
+ for(const a of box.querySelectorAll('.arc')){const c=a.dataset.c;a.setAttribute('stroke-dasharray',`${Math.max(0,size[c]-gap)} 360`);a.style.transform=`rotate(${from[c]}deg)`}
+ for(const o of dots){const on=size[o.c]>0;o.w=from[o.c]+Math.max(0,size[o.c]-gap)*o.u;o.on=on;o.e.style.transform=`rotate(${o.w}deg) translateX(${o.q}px) scale(${on?mode?1.5:1:0})`;o.e.style.opacity=on?1:0}
+ const hub=box.querySelector('.hub'),n=mode?data.items.filter(i=>i.cat===mode).length:data.items.length;
+ wires();count(hub.querySelector('b'),n,first?900:450);}
+function focus(c){if(!data||c===mode)return;mode=c;aim(null);
+ $('cockpit').classList.toggle('hot',!!c);for(const[k]of CATS)for(const id of['g-','l-',''])$(id+k)?.classList.toggle('sel',k===c);place()}
+// 輪の区間と左右の数字を線で結ぶ。線はそのまま見出しの下線になる
+for(const[c]of CATS){const g=document.createElementNS(NS,'g');g.id='l-'+c;g.style.setProperty('--c','var(--hot)');for(const t of['path','rect','rect'])g.append(document.createElementNS(NS,t));g.firstChild.setAttribute('pathLength',1);for(const q of g.querySelectorAll('rect')){q.setAttribute('width',5);q.setAttribute('height',5)}$('lines').append(g)}
+function wires(){
+ const o=$('cockpit').getBoundingClientRect(),d=$('dial').getBoundingClientRect(),x=d.left+d.width/2-o.left,y=d.top+d.height/2-o.top,R=d.width*.525;
+ for(const[c]of CATS){const g=$('l-'+c),b=$('g-'+c).querySelector('.gname')?.getBoundingClientRect(),ok=b&&home[c]&&home[c][1]>0;g.style.display=ok?'':'none';if(!ok)continue;
+  const left=b.left<d.left,edge=$('g-'+c).getBoundingClientRect(),near=(left?edge.right+14:edge.left-14)-o.left,far=(left?edge.right:edge.left)-o.left,ty=b.bottom-o.top-.5,[a,len]=home[c],m=Math.min(8,len/2);
+  // 区間の中で、数字にいちばん近い角度から線を出す
+  let best=a+len/2,min=1e9;for(let w=a+m;w<=a+len-m;w+=2){const k=Math.hypot(x+R*Math.cos(w*Math.PI/180)-near,y+R*Math.sin(w*Math.PI/180)-ty);if(k<min){min=k;best=w}}
+  const px=x+R*Math.cos(best*Math.PI/180),py=y+R*Math.sin(best*Math.PI/180);
+  g.firstChild.setAttribute('d',`M${px} ${py}L${near} ${ty}H${far}`);[[px,py],[far,ty]].forEach(([a,b],k)=>{const q=g.children[k+1];q.setAttribute('x',a-2.5);q.setAttribute('y',b-2.5)})}}
+new ResizeObserver(()=>{if(data)wires()}).observe($('cockpit'));
+// 計器に触れている間、レーダーをその分類だけの表示に組み替える。通り過ぎただけでは変えない
+let wait;const later=c=>{clearTimeout(wait);wait=setTimeout(()=>focus(c),c?90:220)};
+for(const[c]of CATS){const g=$('g-'+c),mouse=(c)=>e=>{if(e.pointerType==='mouse')later(c)};
+ g.addEventListener('pointerenter',mouse(c));g.addEventListener('pointerleave',mouse(null));
+ g.addEventListener('focusin',e=>{if(!phone.matches&&e.target.matches(':focus-visible'))later(c)});g.addEventListener('focusout',()=>{if(!phone.matches)later(null)})}
+// カーソルに一番近い点の会社名を下に出す。押すと一覧のその書類を開く
+const NOTE=$('aim').textContent;
+function aim(o){if(o===near)return;near=o;$('dial').classList.toggle('hit',!!o);
+ $('aim').textContent=o?`${o.i.at.slice(11,16)} ${o.i.company||'（対象の会社を読み取れていません）'}`:NOTE;
+ if(o){const t=$('dial').querySelector('.aim'),w=o.w*Math.PI/180;t.style.transform=`translate(${o.q*Math.cos(w)}px,${o.q*Math.sin(w)}px)`}}
+$('dial').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;
+ const b=$('dial').getBoundingClientRect(),x=((e.clientX-b.left)/b.width-.5)*400,y=((e.clientY-b.top)/b.height-.5)*400;let best=null,d=20;
+ for(const o of dots){if(!o.on)continue;const w=o.w*Math.PI/180,k=Math.hypot(x-o.q*Math.cos(w),y-o.q*Math.sin(w));if(k<d){d=k;best=o}}aim(best);
+ if(!calm.matches){$('dial').style.setProperty('--px',(x/200).toFixed(2));$('dial').style.setProperty('--py',(y/200).toFixed(2))}});
+$('dial').addEventListener('pointerleave',()=>{aim(null);$('dial').style.setProperty('--px',0);$('dial').style.setProperty('--py',0)});
+$('dial').addEventListener('click',()=>near?jump(near.i):focus(null));
+function jump(i){
+ const c=i.cat,view=VIEWS[c].show,show=$(c+'-show'),keep=view[show.selectedIndex][1];
+ if(keep&&!keep(i))show.selectedIndex=view.findIndex(v=>v[0]==='すべて');if($(c+'-sort'))$(c+'-sort').selectedIndex=0;
+ $('q').value='';shown[c]=Math.max(FIRST,data.items.filter(x=>x.cat===c).indexOf(i)+5);opened.add(i.id);draw();tab(c);history.replaceState(null,'','#'+c);
+ const row=$('d-'+i.id).parentNode;row.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});row.querySelector('.row').focus({preventScroll:true})}
+// 見えていないときは回転を止める
+let seen=true;const pause=()=>$('cockpit').classList.toggle('rest',!seen||document.hidden);
+new IntersectionObserver(e=>{seen=e[0].isIntersecting;pause()}).observe($('dial'));document.addEventListener('visibilitychange',pause);
+function status(){ // 平日の日中に3時間、それ以外は3日を超えて新しくならなければ「遅れ」
+ const s=$('status'),set=(k,t)=>{s.dataset.s=k;s.textContent=t};
+ if(!data)return set('bad','OFFLINE');
+ const old=(Date.now()-new Date(data.fetched_at||0))/36e5,j=new Date(Date.now()+324e5),busy=j.getUTCDay()%6&&j.getUTCHours()>=13&&j.getUTCHours()<18;
+ set(old>(busy?3:72)?'bad':data.errors.length?'warn':'ok',old>(busy?3:72)?'DELAYED':data.errors.length?'PARTIAL':'OPERATIONAL');
+ $('stamp').textContent=data.fetched_at?`最終取得 ${+data.fetched_at.slice(5,7)}/${+data.fetched_at.slice(8,10)} ${data.fetched_at.slice(11,16)}`:'最終取得 不明'}
+function notice(text){$('notice').hidden=!text;$('notice').textContent=text||''}
+async function load(){
+ try{
+  const r=await fetch('data.json?t='+Math.floor(Date.now()/6e4),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+  const next=await r.json();if(data&&data.generated_at===next.generated_at)return;
+  data=next;tidy(data.items);
+  notice(data.errors.length?`一部の情報を取得できませんでした（${data.errors.length}か所）。表示されていない書類があるかもしれません。`:'');kinds();status();gauges();core();draw();liked();if(firm){recall();point()}
+  if(first){rise([...document.querySelectorAll('main>section')]);first=false}
+ }catch(e){notice('データを読み込めませんでした。少し待ってから開き直してください。');status();if(!data)$('stamp').textContent='最終取得 不明'}}
+$('q').addEventListener('input',()=>{if(firm){left=0;leave()}shown={};draw()});
+const hint=()=>$('q').placeholder=phone.matches?'会社・株主名':'会社名・コード・株主名で探す';hint();phone.addEventListener('change',hint);
+liked();route();load();setInterval(()=>{load();if(data)status()},6e5);
+</script>
+</body>
+</html>
