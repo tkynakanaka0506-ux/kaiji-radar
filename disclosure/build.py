@@ -16,6 +16,7 @@ from disclosure import statefile
 
 JST = timezone(timedelta(hours=9))
 DATA_FILE = Path(__file__).resolve().parent.parent / "radar" / "data.json"
+STATUS_FILE = DATA_FILE.with_name("status.json")
 LOSS_LIMIT = .1         # 前回読めた項目が、これを超えて消えたら公開しない
 KEEP_DAYS = 14          # 画面に残す日数
 KEEP_BUYBACKS = 35      # 自社株買いの報告は月に1回(翌月15日まで)なので、長めに残す
@@ -155,6 +156,8 @@ def main():
             print(f"::error::公開を止めました。{text}", file=sys.stderr)
         return 1
     statefile.save_json(DATA_FILE, result, separators=(",", ":"))
+    # 夕方のまとめ通知が、今日の更新が届いているかを見る。data.jsonは大きいので、時刻だけを別に出す
+    statefile.save_json(STATUS_FILE, {"ok_at": result.get("ok_at")})
     saved = archive.save(result["items"], result["done"])
     collected = history.collect(result["items"])
     print(f"[radar] 蓄積: {saved}日分を保存、会社別の履歴: {history.build(result['items'], collected=collected)}社分を更新、"

@@ -16,7 +16,7 @@ from disclosure.site import SITE
 
 ME = "kaiji-radar-watch/1.0"  # 名乗らないと、Cloudflareに断られる(403)
 READERS = (ME, "Slackbot 1.0 (+https://api.slack.com/robots)", "MonitoRSS", "Feedly/1.0", "Go-http-client/1.1")
-PAGES = (("", "text/html"), ("data.json", "json"), ("history/7203.json", "json"))
+PAGES = (("", "text/html"), ("data.json", "json"), ("status.json", "json"), ("history/7203.json", "json"))
 FEED = ("rss/all.xml", "xml")
 
 

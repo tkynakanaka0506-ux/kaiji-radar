@@ -437,7 +437,7 @@ class PublishTest(unittest.TestCase):
         self.assertNotRegex(yml, r"push[^\n]*(--force|-f\b)")
         publish = yml[yml.index("- name: 公開"):]
         self.assertIn("github.event_name != 'pull_request'", publish)
-        self.assertTrue(re.search(r"git add radar/data\.json radar/history radar/rss disclosure/archive\n", publish))
+        self.assertTrue(re.search(r"git add radar/data\.json radar/status\.json radar/history radar/rss disclosure/archive\n", publish))
 
 
 class EventReadingTest(unittest.TestCase):
