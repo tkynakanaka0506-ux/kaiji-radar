@@ -44,6 +44,8 @@ def check(urlopen=urllib.request.urlopen):
             print(f"[live] /{path} {name.split(' ')[0]}: {state} {kind} 守り={headers.get('X-Content-Type-Options') or 'なし'}")
             if state != "ok" or want not in kind:
                 bad.append(f"/{path} を {name.split(' ')[0]} で読めない({state} {kind})")
+            if "noindex" in (headers.get("X-Robots-Tag") or ""):  # 公開先の側で付くと、手元のファイルを見ても気づけない
+                bad.append(f"/{path} が検索に出ない設定になっている")
     return bad
 
 
