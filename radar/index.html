@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#050b16">
-<title>開示レーダー（テスト公開）</title>
+<title>開示レーダー｜大株主の動き・自社株買い・決算を一覧で</title>
 <meta name="description" content="上場会社や大株主が国に出した書類を、4つに分けて一覧にするサイト">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23061120'/><path d='M16 16 27 9A13 13 0 0 0 16 3z' fill='%2338d9ff'/><circle cx='16' cy='16' r='9' fill='none' stroke='%2338d9ff' stroke-width='2'/></svg>">
 <link rel="alternate" type="application/rss+xml" title="開示レーダー：全社の新着" href="rss/all.xml">
@@ -314,6 +313,9 @@ nav{display:none}
     <p class="cbot"><span class="status" id="status">SYNCING</span><span id="stamp" aria-live="polite">読み込んでいます…</span><em id="aim">点は直近の提出日の書類。外側ほど新しい</em></p>
   </div>
 </div>
+<!-- 画面の動きを使わずに読む検索やAIのための案内。ふだんの画面には出ない -->
+<noscript><p>開示レーダーは、上場会社や大株主がEDINETに出した書類を、大株主の動き・自社株買い・重要な出来事・決算の数字の4つに分けて一覧にするサイトです。平日の日中に、約1時間おきに更新しています。この画面の表示にはJavaScriptが必要です。</p>
+<p>新しい書類の一覧は、次のページでも読めます：<a href="rss/all.xml">全社の新着</a>、<a href="rss/holders.xml">大株主の動き</a>、<a href="rss/buybacks.xml">自社株買い</a>、<a href="rss/events.xml">重要な出来事</a>、<a href="rss/results.xml">決算の数字</a></p></noscript>
 <nav id="tabs" aria-label="分類"></nav>
 <main id="main"><div class="favs" id="favs" hidden></div></main>
 <div class="firm" id="firm"></div>
@@ -332,7 +334,7 @@ nav{display:none}
 </div><button class="link hex shut" id="feeds-shut" type="button">閉じる</button></dialog>
 <footer>
   <p>出典：<a href="https://disclosure2.edinet-fsa.go.jp/">EDINET閲覧（提出）サイト</a>（金融庁）。同サイトの書類の情報をもとに、開示レーダーが抜き出し・分類・計算をして作成しています。国や金融庁が作成したものではありません。</p>
-  <p>テスト公開中です。自動で読み取っているため、誤りや抜けがあります。必ずリンク先の書類を確かめてください。投資の判断をすすめるものではありません。</p>
+  <p>自動で読み取っているため、誤りや抜けがあります。必ずリンク先の書類を確かめてください。投資の判断をすすめるものではありません。</p>
 </footer>
 <script>
 const CATS=[

@@ -778,6 +778,29 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(len(bad), 1)
         self.assertIn("HTTP 403", bad[0])
 
+    def test_site_is_open_to_everyone(self):
+        # 検索に出ない設定や「テスト公開」の表示が戻らないようにする。出典と注意書きは残す
+        import contextlib
+        import io
+        page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
+        for word in ("noindex", "テスト公開"):
+            self.assertNotIn(word, page + (ROOT / "radar/_headers").read_text(encoding="utf-8"))
+        for word in ("EDINET閲覧（提出）サイト", "国や金融庁が作成したものではありません", "誤りや抜けがあります", "投資の判断をすすめるものではありません"):
+            self.assertIn(word, page)
+
+        # 画面の動きを使わずに読む検索やAIにも、内容と一覧の場所が分かるようにする
+        text = page.split("<noscript>")[1].split("</noscript>")[0]
+        for name in re.findall(r'href="([^"]+)"', text):
+            self.assertTrue((ROOT / "radar" / name).exists(), name)
+        self.assertIn("rss/all.xml", text)
+
+        def hidden(req, timeout=None):
+            res = io.BytesIO(b"{}")
+            res.headers = {"Content-Type": "text/html json xml", "X-Robots-Tag": "noindex"}
+            return res
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(any("検索に出ない" in line for line in live.check(hidden)))
+
     def test_workflow_sends_one_mail_and_does_not_comment(self):
         yml = (ROOT / ".github/workflows/radar.yml").read_text(encoding="utf-8")
         # 更新の起動とは別のジョブにする。起動が失敗しても確認は行い、書き込みの権限も混ぜない
