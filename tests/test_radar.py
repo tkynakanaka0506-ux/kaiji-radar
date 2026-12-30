@@ -721,6 +721,24 @@ class WatchTest(unittest.TestCase):
         before = {"ok_at": "2026-12-28T10:00:00+09:00"}
         self.assertEqual(update(before, "k", now, api=Broken, sleep=lambda s: None)["ok_at"], before["ok_at"])
 
+    def test_watch_gives_its_name_and_is_not_silenced_when_the_page_refuses(self):
+        # 名乗らずに読みに行くと403で断られ、更新が止まっても知らせが届かなかった
+        import contextlib
+        import io
+        from unittest import mock
+        seen = []
+
+        def refuse(req, timeout=None):
+            seen.append(req.get_header("User-agent"))
+            raise OSError("HTTP Error 403: Forbidden")
+        out = io.StringIO()
+        with mock.patch.object(watch.urllib.request, "urlopen", refuse), mock.patch("sys.argv", ["watch"]), \
+                mock.patch.object(watch, "decide", lambda now, updated, notice: "open"), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            watch.main()
+        self.assertTrue(seen[0] and "urllib" not in seen[0].lower())
+        self.assertIn("action=open", out.getvalue())
+
     def test_workflow_sends_one_mail_and_does_not_comment(self):
         yml = (ROOT / ".github/workflows/radar.yml").read_text(encoding="utf-8")
         # 更新の起動とは別のジョブにする。起動が失敗しても確認は行い、書き込みの権限も混ぜない

@@ -11,12 +11,14 @@ import json
 import sys
 import urllib.request
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from disclosure.build import CLOSES, JST, OPENS, at_minute
 from disclosure.site import SITE
 
 LIMIT = timedelta(hours=3)
 DATA_URL = SITE + "data.json"
+LOCAL = Path(__file__).resolve().parent.parent / "radar" / "data.json"
 
 
 def decide(now, updated, notice_created=None):
@@ -30,11 +32,22 @@ def decide(now, updated, notice_created=None):
     return "open" if waited >= LIMIT else "none"
 
 
+def published():
+    """公開中のdata.json。読めないときは、リポジトリにある同じファイルで判断する(見張りを黙らせない)。"""
+    # 名乗らないと、Cloudflareに断られる(403)
+    req = urllib.request.Request(f"{DATA_URL}?t={int(datetime.now().timestamp())}", headers={"User-Agent": "kaiji-radar-watch/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as res:
+            return json.loads(res.read().decode("utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"::warning::公開中のページを読めないため、リポジトリのデータで確認します: {e}", file=sys.stderr)
+        return json.loads(LOCAL.read_text(encoding="utf-8"))
+
+
 def main():
     created = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
-        with urllib.request.urlopen(f"{DATA_URL}?t={int(datetime.now().timestamp())}", timeout=20) as res:
-            data = json.loads(res.read().decode("utf-8"))
+        data = published()
         updated = datetime.fromisoformat(data.get("ok_at") or data["fetched_at"])
         notice = datetime.fromisoformat(created.replace("Z", "+00:00")) if created else None
         action = decide(datetime.now(JST), updated, notice)
