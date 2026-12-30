@@ -22,7 +22,7 @@ from disclosure.build import GAP, JST, KEEP_DAYS
 from disclosure import statefile
 
 DAYS = 365
-KINDS = 4                 # 取り込む種類の数。増やすと、同じ期間を最初の日からたどり直す(読めている書類は読み直さない)
+READINGS = {**edinet.READING, "fixes": edinet.FIXES}  # 読み方の版。変わったら、同じ期間を最初からたどり、古い読み方の書類だけを読み直す
 WAITS = (5, 30, 120)      # 1件の失敗を、間を空けてやり直す秒数
 GIVE_UP = 3               # 続けてこの数の書類が失敗したら休む。同じ書類がこの回数失敗したら後回しにする
 REST = 600                # 休む秒数
@@ -40,8 +40,8 @@ def load_state(today, folder=archive.FOLDER):
     state = statefile.load_json(Path(folder) / "backfill.json", {})
     if not state:
         state = {"from": (today - timedelta(days=DAYS)).isoformat(), "to": (today - timedelta(days=KEEP_DAYS)).isoformat(), "bad": {}}
-    if state.get("kinds") != KINDS:  # 最初の取り込みは大株主だけだった
-        state = {k: v for k, v in state.items() if k != "retried"} | {"done": [], "kinds": KINDS}
+    if state.get("readings") != READINGS:
+        state = {k: v for k, v in state.items() if k not in ("retried", "kinds")} | {"done": [], "readings": READINGS}
     return state
 
 
@@ -110,6 +110,9 @@ def one_day(day, state, key, api=edinet, sleep=time.sleep, folder=archive.FOLDER
                 else:
                     state["bad"].pop(item["id"], None)
                     count, streak = count + 1, 0
+                    was = have and have.get("fix") or {}
+                    if was.get("of") and was.get("id") == item.get("fix", {}).get("id"):
+                        item["fix"].setdefault("of", was["of"])  # 読み直しで「いつの書類か」を消さない
             elif item["state"] == "wait":
                 item["state"] = "error"
             items.append(item)

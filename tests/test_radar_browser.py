@@ -50,6 +50,7 @@ def samples():
     recent += [item(f"P{n:02}", "1006", "報告の多い株式会社", at=f"2026-12-{n + 1:02} 09:00", detail={"ratio": 30 - n, "before": 31 - n, "on": f"2026-12-{n + 1:02}"}) for n in range(14)]
     recent += [item("L1", "1005", "間の抜けた株式会社", at="2026-12-20 09:00", detail={"ratio": 4.86, "before": 5.24, "on": "2026-12-10"}),
                item("L2", "1005", "間の抜けた株式会社", at="2026-12-21 09:00", detail={"ratio": 7.65, "before": 8.17, "on": "2026-12-20"})]
+    recent += [item("D1", "1007", "ドルの株式会社", "results", at="2026-12-20 10:00", title="有価証券報告書-第40期(2025/01/01-2025/12/31)", detail={"foreign": True})]
     recent.sort(key=lambda i: (i["at"], i["id"]), reverse=True)
     old = [item("H1", "1001", name, at="2025-11-10 09:00", detail={"ratio": 5.1, "before": 4.0, "on": "2025-11-04"}),
            item("H2", "1001", name, at="2026-06-10 09:00", detail={"ratio": 6.2, "before": 5.1, "on": "2026-06-03"})]

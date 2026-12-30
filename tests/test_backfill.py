@@ -82,8 +82,26 @@ class BackfillTest(unittest.TestCase):
         self.assertEqual(api.read, ["H2", "H1", "R1"])
         self.assertEqual(set(self.rows("2026-12-14")), {"B0", "H1", "R1"})
 
+    def test_new_reading_rereads_only_old_documents_and_keeps_what_was_known(self):
+        # 読み方の版を上げたとき、同じ期間を最初から見直し、古い読み方の書類だけを読み直す
+        old = {"cat": "results", "at": "2026-12-14 10:00", "state": "ok", "detail": {"sales": [1, 1]}, "v": edinet.READING["results"] - 1}
+        fixed = edinet.READING["results"] - 1 + edinet.FIXES
+        archive.save([{**old, "id": "OLD"}, {**old, "id": "NEW", "v": edinet.READING["results"]}, {**old, "id": "DOWN"},
+                      {**old, "id": "FIX", "fixed": True, "v": fixed, "fix": {"id": "OLD", "of": "2026-12-01"}}], ["2026-12-14"], self.folder)
+        backfill.save_state({"from": "2026-12-14", "to": "2026-12-14", "done": ["2026-12-14"], "bad": {}, "retried": True,
+                             "readings": {**backfill.READINGS, "results": edinet.READING["results"] - 1}}, self.folder)
+        api = Api({"2026-12-14": [doc(n, "2026-12-14", "130" if n == "FIX" else "120", secCode="10010") for n in ("OLD", "NEW", "DOWN", "FIX")]}, broken=["DOWN"])
+        fetch = api.fetch_rows
+        api.fetch_rows = lambda n, k: fetch(n, k) + [{"要素ID": "x:IdentificationOfDocumentSubjectToAmendmentDEI", "コンテキストID": "c", "値": "OLD"}] * (n == "FIX")
+        self.assertTrue(self.run_it(api))
+        self.assertEqual(api.read, ["OLD", "FIX"])
+        rows = self.rows("2026-12-14")
+        self.assertEqual(rows["OLD"]["v"], edinet.READING["results"])
+        self.assertEqual(rows["DOWN"]["detail"], {"sales": [1, 1]})  # 読み直しに失敗しても、前に読めた値は消さない
+        self.assertEqual(rows["FIX"]["fix"]["of"], "2026-12-01")
+
     def test_adding_kinds_walks_the_same_days_again_without_rereading(self):
-        # 最初は大株主だけを取り込んだ。種類を増やしたとき、同じ期間を最初から見直し、読めている書類は読み直さない
+        # 最初は大株主だけを取り込んだ。種類を増やしたときも、読めている書類は読み直さない
         archive.save([{"id": "H1", "cat": "holders", "at": "2026-12-14 10:00", "state": "ok", "detail": {}, "v": edinet.READING["holders"]}], ["2026-12-14"], self.folder)
         backfill.save_state({"from": "2026-12-14", "to": "2026-12-15", "done": ["2026-12-14", "2026-12-15"], "bad": {}, "retried": True}, self.folder)
         api = Api({"2026-12-14": [doc("H1", "2026-12-14"), doc("E1", "2026-12-14", "180", secCode="10010")]})

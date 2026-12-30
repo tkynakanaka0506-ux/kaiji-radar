@@ -425,6 +425,7 @@ function body(i,box){
   const end=i.period||i.title.match(/\d{4}\/\d\d\/\d\d(?=[)）]\s*$)/)?.[0]; // 訂正書類は一覧に期間が無いので、書類の名前から読む
   box.append(el('p','sub',`${i.title.split('－')[0].split('-')[0].trim()}${end?`（${+end.slice(0,4)}年${+end.slice(5,7)}月${i.title.includes('半期')?'期の前半':'まで'}${d.basis?'・'+d.basis:''}）`:''}`));
   if(list.length)box.append(rows(list.map(([n,v])=>[n,yen(v[0]),change(v)])));
+  else if(i.state==='ok')box.append(el('p','sub',d.foreign?'円以外のお金で書かれた決算のため、数字は出していません。書類で確かめてください。':'数字を読み取れませんでした。書類で確かめてください。'));
  }else{
   if(d.retired)box.append(el('span','flag',`${stock(d.retired[0])}を消却`));
   if(d.plans){
