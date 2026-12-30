@@ -5,7 +5,7 @@ name: Past disclosures
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['disclosure/backfill.py', '.github/workflows/backfill.yml']
+    paths: ['disclosure/backfill.py', 'disclosure/edinet.py', 'disclosure/verify.py', '.github/workflows/backfill.yml']
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
       - run: python3 -m unittest tests.test_radar tests.test_backfill
       - name: 試し読み(PRだけ。保存しない)
         if: github.event_name == 'pull_request'
-        run: python3 -m disclosure.backfill --only 2026-06-25,2026-03-27,2026-01-15 --each 15
+        run: python3 -m disclosure.backfill --only 2026-06-25,2026-03-27,2026-01-15 --each 70
       - name: 続きから取り込む
         if: github.event_name != 'pull_request'
         id: fill
