@@ -38,7 +38,7 @@ radar/core*.webp             中央の計器・オーラの絵。design/radar_*.
                              書体は 和文=Zen Kaku Gothic New、数字=Rajdhani、英字の札=Orbitron。太さは700まで(700は題名・見出し・会社名だけ)
                              題名は1つのロゴ塊(.title: 照準のSVG・技術ラベル・IBM Plex Sans JP 700の文字・ティールの帯・途切れた線と四角)。
                              文字をぼかして光らせない・囲わない・虹色にしない・動くのは開いたとき約0.6秒だけ。高さは固定(下の配置を動かさない)
-radar/data.json, radar/history/, radar/rss/  自動生成(手で編集しない)。書き込むのは radar.yml だけ
+radar/data.json, status.json, history/, rss/  自動生成(手で編集しない)。書き込むのは radar.yml だけ
 .github/workflows/radar.yml  起動の判断(plan)→取得と公開(update)、停止の見張り(watch)。cron-job.orgが30分おきに起動し、必要なときだけ更新する。
                              scheduleは予備。これだけに頼らない(前のリポジトリでは予定の約2割しか動かなかった)
 wrangler.jsonc               Cloudflareで radar/ だけを公開する設定
@@ -57,5 +57,6 @@ disclosure/site.py           公開URL。RSSの登録先なので、広めたあ
 - 取得の失敗・まだ読んでいない・該当なしを区別する。失敗を空のデータとして出さない
 - 状態ファイルは必ず `disclosure/statefile.py` で読み書きする(壊れていれば止める)
 - バグを直したら、必ず `tests/` に回帰テストを足す。変えたら `python3 -m unittest discover -s tests` を通す
+- 会社別RSSの題名(`種類｜会社名（証券コード） 要点`)・category・guid・pubDateと `status.json` の `ok_at` は、購入者の手元の「夕方のまとめ通知」が読む。形を変えると、配ったものが動かなくなる
 - 外へ読みに行くときは、必ず自分の名前(User-Agent)を付ける。付けないとCloudflareに403で断られる(見張りが黙った原因)
 - キーはGitHubのSecrets(`EDINET_API_KEY`)だけに置く。リポジトリやチャットに書かない

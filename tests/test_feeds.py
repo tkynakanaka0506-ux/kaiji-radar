@@ -37,6 +37,9 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(self.titles("holders"), ["大株主の動き｜見本株式会社（1001） A&B <投資> 5.10%→6.20%（+1.10）"])
         self.assertEqual(self.titles("results"), [])
         entry = self.read("holders").find("item")
+        # 購入者の手元の「夕方のまとめ通知」が、この形で読む。変えると、配ったものが動かなくなる
+        self.assertEqual(entry.find("category").text, "大株主の動き")
+        self.assertEqual(self.read("1001").find("title").text, "見本株式会社（1001）｜開示レーダー")
         self.assertEqual(entry.find("guid").text, "edinet:S1")
         self.assertEqual(entry.find("guid").get("isPermaLink"), "false")
         self.assertTrue(entry.find("link").text.endswith("/#c/1001/S1"))
