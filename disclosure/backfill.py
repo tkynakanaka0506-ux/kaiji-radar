@@ -8,6 +8,7 @@
 - 20分ごとにmainへ保存する。画面用の radar/ には触らないので、1時間ごとの更新とぶつからない
 
   python3 -m disclosure.backfill [--minutes 330] [--only 2026-06-15,2025-12-29(試すだけ。保存を送らない) --each 15(種類ごとの件数)]
+  python3 -m disclosure.backfill --blank [--trial(試すだけ)]    売上か純利益が空欄の決算だけを読み直す
 """
 import os
 import subprocess
@@ -132,6 +133,27 @@ def link_fixes(folder=archive.FOLDER):
         archive.save(changed, [path.stem] if changed else [], folder)
 
 
+def reread_blank(key, api=edinet, sleep=time.sleep, folder=archive.FOLDER):
+    """売上か純利益が空欄の決算だけを読み直し、埋まった書類の番号を返す。edinet.SALESなどに読む項目を足したときに使う。"""
+    filled = []
+    for path in sorted(Path(folder).glob("*/*.jsonl")):
+        items = []
+        for old in archive.load(path).values():
+            if old["cat"] != edinet.RESULTS or old["state"] != "ok" or old["detail"].get("sales") and old["detail"].get("profit"):
+                continue
+            item = {**old, "detail": {}}
+            _, error = persist(lambda: read(item, key, api, sleep), sleep)
+            if error:
+                print(f"::warning::{old['id']} を読み直せません: {type(error).__name__} {error}")
+            elif all(item["detail"].get(k) == v for k, v in old["detail"].items()) and item["detail"] != old["detail"]:
+                items.append(item)  # 前に読めた値が変わるときは、書き換えない
+                filled.append(item["id"])
+                print(f"[blank] {item['id']} {item['company']} {item['detail']}", flush=True)
+        archive.save(items, [path.stem] if items else [], folder)
+    link_fixes(folder)
+    return filled
+
+
 def publish(root=ROOT, sleep=time.sleep):
     """読めた分をmainへ送る。ほかの更新と重なったら積み直す。"""
     def git(*args, check=True):
@@ -206,6 +228,13 @@ def main():
     if not key:
         print("::error::EDINET_API_KEY がありません", file=sys.stderr)
         return 1
+    if "--blank" in sys.argv:
+        filled = reread_blank(key)
+        print(f"[blank] 埋まった書類{len(filled)}件")
+        Path("blank.ids").write_text("\n".join(filled))  # このあとPDFと照合する
+        if "--trial" not in sys.argv:
+            publish()
+        return 0
     state = load_state(datetime.now(JST).date())
     only = option("--only")
     if only:

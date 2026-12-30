@@ -108,6 +108,12 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(edinet.read_results(single)["basis"], "単体")
 
     def test_sales_written_as_second_operating_revenue(self):
+        # 当期純利益が主な経営指標に無い会社は、損益計算書から読む。連結の「当期純利益」は少数株主の分を含むので使わない
+        for name, context, want in (("ProfitLossAttributableToOwnersOfParentIFRS", "InterimDuration", [7, None]), ("ProfitLoss", "InterimDuration", None),
+                                    ("ProfitLoss", "CurrentYearDuration_NonConsolidatedMember", [7, None])):
+            self.assertEqual(edinet.read_results([row("jppfs_cor:" + name, context, "7")]).get("profit"), want, name)
+        for name in ("NetSalesOfCompletedConstructionContractsSummaryOfBusinessResults", "InsuranceRevenueIFRSKeyFinancialData", "OperatingIncomeINS", "RevenueKeyFinancialData"):
+            self.assertEqual(edinet.read_results([row("x:" + name, "InterimDuration", "7")])["sales"], [7, None], name)
         # 売上が「営業収益」の別の項目名で書かれる会社がある。ふつうの売上高があるときは、そちらを使う
         other, sales = "jpcrp_cor:OperatingRevenue2SummaryOfBusinessResults", "jpcrp_cor:NetSalesSummaryOfBusinessResults"
         rows = [row(other, "CurrentYearDuration", "16447000000"), row(other, "Prior1YearDuration", "16000000000")]

@@ -222,12 +222,21 @@ def read_holder(rows):
 SALES = ["NetSalesSummaryOfBusinessResults", "RevenueIFRSSummaryOfBusinessResults",
          "RevenuesUSGAAPSummaryOfBusinessResults", "OperatingRevenue1SummaryOfBusinessResults",
          "OrdinaryIncomeSummaryOfBusinessResults", "GrossOperatingRevenueSummaryOfBusinessResults",
-         "BusinessRevenueSummaryOfBusinessResults", "OperatingRevenue2SummaryOfBusinessResults", "NetSales", "NetSalesIFRS", "RevenueIFRS"]
+         "BusinessRevenueSummaryOfBusinessResults", "OperatingRevenue2SummaryOfBusinessResults", "NetSales", "NetSalesIFRS", "RevenueIFRS",
+         # ここから下は、会社や業種ごとの書き方。上で見つからないときだけ使う(建設・保険・航空・自動車など)
+         "NetSalesOfCompletedConstructionContractsSummaryOfBusinessResults", "OperatingRevenueIFRSSummaryOfBusinessResults",
+         "NetSalesIFRSSummaryOfBusinessResults", "Revenue2IFRSSummaryOfBusinessResults", "OperatingRevenuesSummaryOfBusinessResults",
+         "OperatingRevenuesIFRSSummaryOfBusinessResults", "SummaryOfSalesBusinessResults",
+         "OperatingRevenuesIFRSKeyFinancialData", "InsuranceRevenueIFRSKeyFinancialData", "RevenueKeyFinancialData",
+         "RevenueRevOAKeyFinancialData", "GrossSalesKeyFinancialData", "OperatingBusinessRevenueKeyFinancialData",
+         "TotalNetRevenuesIFRS", "InsuranceRevenueIFRS", "OperatingIncomeINS", "NetSalesOfCompletedConstructionContractsCNS",
+         "OperatingRevenueIFRS", "Revenue2IFRS", "Revenue", "RevenueRevOA", "GrossSales", "BusinessRevenueRevOA", "OperatingBusinessRevenueRevOA"]
 OPERATING = ["OperatingIncome", "OperatingProfitLossIFRS", "OperatingIncomeLossUSGAAPSummaryOfBusinessResults"]
 PROFIT = ["ProfitLossAttributableToOwnersOfParentSummaryOfBusinessResults",
           "ProfitLossAttributableToOwnersOfParentIFRSSummaryOfBusinessResults",
           "NetIncomeLossAttributableToOwnersOfParentUSGAAPSummaryOfBusinessResults",
-          "NetIncomeLossSummaryOfBusinessResults"]
+          "NetIncomeLossSummaryOfBusinessResults",
+          "ProfitLossAttributableToOwnersOfParentIFRS", "ProfitLossAttributableToOwnersOfParent"]
 PERIODS = [("CurrentYearDuration", "Prior1YearDuration"),   # 有価証券報告書
            ("InterimDuration", "Prior1InterimDuration"),    # 半期報告書
            ("CurrentYTDDuration", "Prior1YTDDuration")]     # 四半期報告書
@@ -248,7 +257,8 @@ def read_results(rows):
     """[今回, 前年同期]の組。連結と単体は混ぜず、連結が無い会社だけ単体を使う。"""
     for basis, suffix in (("連結", ""), ("単体", "_NonConsolidatedMember")):
         found = {"sales": _pair(rows, SALES, suffix), "operating": _pair(rows, OPERATING, suffix),
-                 "profit": _pair(rows, PROFIT, suffix)}
+                 # 単体の「当期純利益」。連結では少数株主の分まで含むので使わない
+                 "profit": _pair(rows, PROFIT + ["ProfitLoss"] * bool(suffix), suffix)}
         if any(found.values()):
             return {**found, "basis": basis}
     return {}
