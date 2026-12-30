@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""公開中のページを外から読んで、画面・データ・RSSが届くかを確かめる(.github/workflows/radar.ymlが使う)。
+
+手元のファイルが正しくても、公開先(Cloudflare)に断られると、見張りもRSSも届かない。実際に読んで確かめる。
+RSSを読む側の名前でも試す。届かないものがあれば記録に警告を残す(メールは増やさない)。
+
+  python3 -m disclosure.live
+"""
+import json
+import sys
+import urllib.error
+import urllib.request
+
+from disclosure.site import SITE
+
+ME = "kaiji-radar-watch/1.0"  # 名乗らないと、Cloudflareに断られる(403)
+READERS = (ME, "Slackbot 1.0 (+https://api.slack.com/robots)", "MonitoRSS", "Feedly/1.0", "Go-http-client/1.1")
+PAGES = (("", "text/html"), ("data.json", "json"), ("history/7203.json", "json"))
+FEED = ("rss/all.xml", "xml")
+
+
+def read(path, name, urlopen=urllib.request.urlopen):
+    """(状態, 種類, ヘッダー)。届かないときは状態に理由を入れる。"""
+    try:
+        with urlopen(urllib.request.Request(SITE + path, headers={"User-Agent": name}), timeout=20) as res:
+            body = res.read()
+            kind = res.headers.get("Content-Type") or ""
+            if "json" in kind:
+                json.loads(body.decode("utf-8"))
+            return "ok" if body else "空", kind, res.headers
+    except urllib.error.HTTPError as e:
+        return f"HTTP {e.code}", "", {}
+    except (OSError, ValueError) as e:
+        return type(e).__name__, "", {}
+
+
+def check(urlopen=urllib.request.urlopen):
+    """届かなかったものの一覧。"""
+    bad = []
+    for path, want, names in [(p, w, (ME,)) for p, w in PAGES] + [(*FEED, READERS)]:
+        for name in names:
+            state, kind, headers = read(path, name, urlopen)
+            print(f"[live] /{path} {name.split(' ')[0]}: {state} {kind} 守り={headers.get('X-Content-Type-Options') or 'なし'}")
+            if state != "ok" or want not in kind:
+                bad.append(f"/{path} を {name.split(' ')[0]} で読めない({state} {kind})")
+    return bad
+
+
+if __name__ == "__main__":
+    for line in check():
+        print(f"::warning::{line}", file=sys.stderr)

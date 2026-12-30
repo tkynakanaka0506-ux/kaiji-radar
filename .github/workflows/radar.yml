@@ -17,7 +17,7 @@ on:
   schedule:
     - cron: '7,22,37,52 0-9 * * 1-5'  # 平日9:07〜18:52 JST
   pull_request:
-    paths: ['disclosure/**', 'radar/**', 'tests/**', '.github/workflows/radar.yml']
+    paths: ['disclosure/**', 'radar/**', 'tests/**', '.github/workflows/**', 'wrangler.jsonc']
 
 permissions:
   contents: read
@@ -115,6 +115,10 @@ jobs:
           notice="$(gh api "$ISSUES_API?state=open&per_page=100" --jq "[.[] | select(.user.login == \"github-actions[bot]\" and .title == \"$TITLE\")][0] // empty | \"\(.number) \(.created_at)\"")"
           echo "number=${notice%% *}" >> "$GITHUB_OUTPUT"
           python3 -m disclosure.watch "${notice#* }" >> "$GITHUB_OUTPUT"
+      # 届かなくても、下のお知らせは止めない
+      - name: 公開中のページとRSSが届くかを確認
+        continue-on-error: true
+        run: python3 -m disclosure.live
       - name: お知らせを作る
         if: steps.watch.outputs.action == 'open'
         env:
