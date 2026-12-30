@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from disclosure import statefile
-from disclosure import archive, edinet, extract, history, verify, watch
+from disclosure import archive, edinet, extract, history, live, verify, watch
 from disclosure.build import JST, due, losses, update
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -738,6 +738,38 @@ class WatchTest(unittest.TestCase):
             watch.main()
         self.assertTrue(seen[0] and "urllib" not in seen[0].lower())
         self.assertIn("action=open", out.getvalue())
+
+    def test_every_request_gives_its_name(self):
+        # 同じ種類の不具合を、ほかのファイルでも起こさない。名前なしの読み方(urlopenにURLを直接渡す)を禁止する
+        import re
+        for path in (ROOT / "disclosure").glob("*.py"):
+            code = path.read_text(encoding="utf-8")
+            requests = len(re.findall(r"\burllib\.request\.Request\(", code))
+            self.assertEqual(requests, code.count('"User-Agent"'), path)
+            self.assertIsNone(re.search(r"urlopen\((?!req\b|urllib\.request\.Request)", code), path)
+
+    def test_live_check_reports_what_does_not_arrive(self):
+        import contextlib
+        import io
+
+        class Page(io.BytesIO):
+            def __init__(self, path):
+                super().__init__(b"{}")
+                kind = "application/xml" if path.endswith(".xml") else "application/json" if path.endswith(".json") else "text/html"
+                self.headers = {"Content-Type": kind}
+
+        def fine(req, timeout=None):
+            return Page(req.full_url)
+
+        def refuse_readers(req, timeout=None):
+            if "Slackbot" in req.get_header("User-agent"):
+                raise live.urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
+            return Page(req.full_url)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(live.check(fine), [])
+            bad = live.check(refuse_readers)
+        self.assertEqual(len(bad), 1)
+        self.assertIn("HTTP 403", bad[0])
 
     def test_workflow_sends_one_mail_and_does_not_comment(self):
         yml = (ROOT / ".github/workflows/radar.yml").read_text(encoding="utf-8")

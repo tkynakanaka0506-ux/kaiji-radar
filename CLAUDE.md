@@ -19,6 +19,7 @@ disclosure/feeds.py          新着のRSS radar/rss/ を作る(会社別=証券�
                              作った時刻は書かない(毎時間すべてのファイルが変わるため)
 disclosure/backfill.py       過去1年分の大株主の書類をarchiveに足す(backfill.yml。手動で起動)。止まっても、もう一度動かせば続きから。
                              進み具合は archive/backfill.json。radar/には書かない(1時間ごとの更新とぶつからないため)
+disclosure/live.py           公開中の画面・データ・RSSを外から読んで確かめる(30分おき。結果はradar-watchの記録に残る)
 disclosure/watch.py          平日の更新時間に3時間続けて届かないとき、radar.ymlがIssueを1件だけ作ってメールで知らせる
 disclosure/verify.py         抜き出した値を元の書類のPDFと突き合わせる(PRで自動実行)。読み方を変えたら結果を必ず見る。
                              訂正書類はPDFに直した箇所しか載らないため、対象から外している
@@ -56,4 +57,5 @@ disclosure/site.py           公開URL。RSSの登録先なので、広めたあ
 - 取得の失敗・まだ読んでいない・該当なしを区別する。失敗を空のデータとして出さない
 - 状態ファイルは必ず `disclosure/statefile.py` で読み書きする(壊れていれば止める)
 - バグを直したら、必ず `tests/` に回帰テストを足す。変えたら `python3 -m unittest discover -s tests` を通す
+- 外へ読みに行くときは、必ず自分の名前(User-Agent)を付ける。付けないとCloudflareに403で断られる(見張りが黙った原因)
 - キーはGitHubのSecrets(`EDINET_API_KEY`)だけに置く。リポジトリやチャットに書かない
