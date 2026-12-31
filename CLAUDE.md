@@ -14,6 +14,10 @@ disclosure/archive.py        取り込んだ書類を、消さずに disclosure/
 disclosure/history.py        会社ごとの履歴 radar/history/証券コード.json を作る(会社別ページが読む)。archiveと直近の書類から、いつでも作り直せる。
                              大株主の比率は提出日ではなく比率が変わった日(detail.on)で並べ、株主は名前でなく番号(by)で追う。
                              訂正(fix.id)は元の値と置き換え、取り下げは除く
+disclosure/quota.py          自社株買いの残り枠(#b)の材料 radar/buybacks.json を作る。枠は始まりの日で見分け、いちばん新しい報告だけを使う。99%以上を「買い終えた」とする。
+                             新しい報告から消えた未完了の枠は出さない(残っているとは言えないため)
+disclosure/cross.py          動きの重なり(#x)の材料 radar/cross.json を作る。直近60日の、大株主の買い増し・自社株買い・増益。因果や値動きは書かない。
+                             証券会社・運用会社など(pro)は、会社名の表を持たずに「特例対象株券等」の様式を主に使うかどうかと、名前で見分ける
 disclosure/holders.py        投資家別ページ(#i/提出者番号)の材料 radar/holders/ を作る。会社別の推移を株主の側から並べ直すだけ。
                              公開先のファイル数に上限(2万)があるので、投資家ごとのファイルは作らず、番号の下2桁で分けた100個と名前の一覧にまとめる(増やさない)
 disclosure/feeds.py          新着のRSS radar/rss/ を作る(会社別=証券コード.xml、全社=all.xml、4分類)。届いたRSSは後から直せないので、
@@ -42,7 +46,7 @@ radar/core*.webp             中央の計器・オーラの絵。design/radar_*.
                              文字をぼかして光らせない・囲わない・虹色にしない・動くのは開いたとき約0.6秒だけ。高さは固定(下の配置を動かさない)
 radar/guide.html             「このサイトの見方」。手で編集する。例の会社・数字は書類で確かめてから載せ、いつ時点かを書く。すすめる・予想する言い方をしない
 radar/ogp.jpg                SNSで共有されたときの画像(1200×630)。design/radar_ogp.cjs で本物の画面から作る。canonicalとogのURLは disclosure/site.py と同じにする
-radar/data.json, status.json, history/, holders/, rss/  自動生成(手で編集しない)。書き込むのは radar.yml だけ
+radar/data.json, status.json, history/, holders/, buybacks.json, cross.json, rss/  自動生成(手で編集しない)。書き込むのは radar.yml だけ
 .github/workflows/radar.yml  起動の判断(plan)→取得と公開(update)、停止の見張り(watch)。cron-job.orgが30分おきに起動し、必要なときだけ更新する。
                              scheduleは予備。これだけに頼らない(前のリポジトリでは予定の約2割しか動かなかった)
 wrangler.jsonc               Cloudflareで radar/ だけを公開する設定

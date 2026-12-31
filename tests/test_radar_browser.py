@@ -17,7 +17,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from disclosure import feeds, history, holders
+from disclosure import cross, feeds, history, holders, quota as quotas
 
 ROOT = Path(__file__).resolve().parent.parent
 CHROME = next((p for p in (shutil.which(n) for n in ("google-chrome", "chromium", "chrome")) if p), None) \
@@ -55,6 +55,13 @@ def samples():
     recent += [item("X1", "1080", "番号違いの株式会社", at="2026-12-20 09:00", detail={"ratio": 6, "before": 5}),  # 大株主がコードを書き間違えた
                item("X2", "1008", "番号違いの株式会社", "events", at="2026-12-19 09:00", detail={"kind": "代表者の交代", "text": "代表取締役の異動"})]
     recent += [item("D1", "1007", "ドルの株式会社", "results", at="2026-12-20 10:00", title="有価証券報告書-第40期(2025/01/01-2025/12/31)", detail={"foreign": True})]
+    # 残り枠と重なり: 買い終えた(消却あり・増益・証券会社の買い増し)、未着手、期間終了、消却だけ
+    quota = lambda doc_id, code, name, done, to="2027-09-30", size=10**10, **extra: item(doc_id, code, name, "buybacks", at="2026-12-15 09:00", detail={"asof": "2026-11-30", "plans": [
+        {"from": "2026-10-01", "to": to, "max": [10**7, size], "month": [int(10**5 * done), int(size * done / 2)], "total": [int(10**7 * done), int(size * done)]}], **extra})
+    recent += [quota("Q1", "1009", "買い終えた株式会社", 1, retired=[5000000, 10**9]), quota("Q2", "1010", "これから株式会社", 0), quota("Q3", "1011", "期間が過ぎた株式会社", .5, "2026-12-20"),
+               item("Q4", "1012", "=消却だけ,株式会社", "buybacks", at="2026-12-15 09:00", detail={"asof": "2026-11-30", "retired": [20000, 10**7], "nothing": True}),
+               item("Q5", "1009", "買い終えた株式会社", "results", at="2026-12-14 09:00", title="半期報告書-第9期", detail={"sales": [9e9, 8e9], "profit": [3e9, 2e9], "basis": "連結"}),
+               item("Q6", "1009", "買い終えた株式会社", at="2026-12-14 09:00", by="E03810", filer="テスト証券株式会社", detail={"ratio": 7.2, "before": 6.1, "on": "2026-12-07"})]
     recent.sort(key=lambda i: (i["at"], i["id"]), reverse=True)
     old = [item("H1", "1001", name, at="2025-11-10 09:00", detail={"ratio": 5.1, "before": 4.0, "on": "2025-11-04"}),
            item("H2", "1001", name, at="2026-06-10 09:00", detail={"ratio": 6.2, "before": 5.1, "on": "2026-06-03"})]
@@ -84,7 +91,7 @@ class ScreenTest(unittest.TestCase):
         assert CHROME, "公開前の検査に必要なChromeが見つかりません"
         cls.temp = tempfile.TemporaryDirectory()
         site = Path(cls.temp.name)
-        shutil.copytree(ROOT / "radar", site / "radar", ignore=shutil.ignore_patterns("data.json", "history", "holders", "rss"))
+        shutil.copytree(ROOT / "radar", site / "radar", ignore=shutil.ignore_patterns("data.json", "history", "holders", "rss", "buybacks.json", "cross.json"))
         shutil.copy(ROOT / "tests" / "radar_harness.html", site)
         recent, old = samples()
         (site / "archive/2025-11").mkdir(parents=True)
@@ -93,6 +100,8 @@ class ScreenTest(unittest.TestCase):
         lines = {code: history.trends(rows) for code, rows in collected[0].items()}
         history.build(recent, site / "radar/history", collected=collected, lines=lines)
         holders.build(*collected, lines, site / "radar/holders")
+        quotas.build(collected[0], site / "radar/buybacks.json")
+        cross.build(collected[0], lines, site / "radar/cross.json")
         feeds.build(recent, collected[0], site / "radar/rss")
         (site / "radar/data.json").write_text(json.dumps({"generated_at": "2026-12-25T18:00:00+09:00", "fetched_at": "2026-12-25T18:00:00+09:00",
                                                           "errors": [], "items": recent}), encoding="utf-8")

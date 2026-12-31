@@ -51,7 +51,7 @@ async function run(width){
  p=await open(width,'#c/9998');await until(()=>p.$('.docs .empty'),'書類の無い会社');await sleep(150);ok(!p.$('.docs').textContent.includes('読み込めません'),'履歴が無い会社を、失敗と言わない');
  p=await open(width,'#c/9999');await until(()=>p.$('.docs')?.textContent.includes('読み込めませんでした'),'履歴の失敗');ok(true,'履歴を読めないときは、そう言う');
  p=await open(width,'#c/1002');await until(()=>p.$('.docs .flag'),'取り下げ');ok(p.$('.docs').textContent.includes('取り下げ')&&![...p.$$('.docs .item')].find(i=>i.textContent.includes('取り下げ')).querySelector('.big'),'取り下げた書類の数字を出さない');
- p.w.localStorage.clear();await feeds(width,ok,sound);await investors(width,ok,sound)}
+ p.w.localStorage.clear();await feeds(width,ok,sound);await investors(width,ok,sound);await boards(width,ok,sound)}
 // 新着の受け取り(RSS): ガイド・コピー・RSSから書類への移動
 async function feeds(width,ok,sound){
  let p=await open(width);await until(()=>p.$('.item'),'一覧');const box=p.$('#feeds'),url=()=>p.$('#feeds-url').textContent,valid=async()=>{const r=await fetch(url());return r.ok&&new DOMParser().parseFromString(await r.text(),'text/xml').querySelector('rss>channel>title')?.textContent};let copied='';
@@ -64,7 +64,7 @@ async function feeds(width,ok,sound){
  ok(p.$('#feeds-pick').options.length===5,'新着: 全社と4分類の5つ');p.$('#feeds-copy').click();await sleep(20);ok(copied===url()&&p.$('#feeds-done').textContent==='コピーしました','新着: URLをコピーできる');sound(p,'新着のガイド');
  Object.defineProperty(p.w.navigator,'clipboard',{configurable:true,value:undefined});p.d.execCommand=()=>false;p.$('#feeds-copy').click();await sleep(20);ok(p.$('#feeds-done').textContent.includes('コピーできません')&&p.w.getSelection().toString().trim()===url(),'新着: コピーできないときは、そう言ってURLを選んだ状態にする');
  p.$('#feeds-shut').click();ok(!box.open,'新着: 閉じられる');
- p=await open(width,'#c/1001');await until(()=>p.$('.trend'),'会社ページ');const f=[...p.$$('.card .link')];ok(f.length===2&&f[0].textContent.includes('お気に入り')&&f[1].textContent==='この会社の新着を受け取る','新着: 会社ページにボタンがある');
+ p=await open(width,'#c/1001');await until(()=>p.$('.trend'),'会社ページ');const f=[...p.$$('.card>.head>.link')];ok(f.length===2&&f[0].textContent.includes('お気に入り')&&f[1].textContent==='この会社の新着を受け取る','新着: 会社ページにボタンがある');
  f[1].click();ok(p.$('#feeds').open&&p.$('#feeds-url').textContent.endsWith('/rss/1001.xml')&&p.$('#feeds-pick').options.length===6,'新着: その会社のURLが出る');const c=new DOMParser().parseFromString(await(await fetch(p.$('#feeds-url').textContent)).text(),'text/xml'),links=[...c.querySelectorAll('item>link')].map(e=>e.textContent);ok(links.length===5,'新着: 会社のRSSに書類がある');
  // RSSの中のリンクで来ると、その書類が開いて見える。履歴だけにある古い書類(H1)も
  for(const id of['H3','H1']){const hash=new URL(links.find(l=>l.endsWith('/'+id))).hash;p=await open(width,hash);await until(()=>p.$(`[aria-controls="f-${id}"]`)?.closest('.item.open'),'指定した書類 '+id);await until(()=>p.$('.trend'),'履歴');await sleep(60);
@@ -75,11 +75,11 @@ async function feeds(width,ok,sound){
 
 // 投資家別のページ: 一覧から行き来し、絞り込み・並べ替え・検索ができること
 async function investors(width,ok,sound){
- let p=await open(width);await until(()=>p.$('.item'),'一覧');ok(p.$$('.ways a').length===2&&p.$$('.ways a').every(seen),'投資家: 入口が見える');const g=await fetch(p.$$('.ways a')[1].href);ok(g.ok&&(await g.text()).includes('このサイトの見方'),'見方のページを開ける');
+ let p=await open(width);await until(()=>p.$('.item'),'一覧');ok(p.$$('.ways a').length===4&&p.$$('.ways a').every(seen),'投資家: 入口が見える');const g=await fetch(p.$$('.ways a')[3].href);ok(g.ok&&(await g.text()).includes('このサイトの見方'),'見方のページを開ける');
  // 名前で探す: 直近の書類に出てこない会社と投資家も見つかる
  const type=(t)=>{p.$('#q').value=t;p.$('#q').dispatchEvent(new p.w.Event('input'))};type('Test Value');await until(()=>seen(p.$('#found .chip')),'見つかった投資家');ok(p.$('#found .chip').textContent==='Test Value Partners Ltd.20社','投資家: 検索欄から見つかる '+p.$('#found').textContent);sound(p,'検索');
  type('ａａａ無い名前');await sleep(30);ok(!seen(p.$('#found')),'投資家: 見つからないときは入口を出さない');type('');await sleep(30);ok(!seen(p.$('#found')),'投資家: 消すと入口も消える');
- p.$('.ways a').click();await until(()=>p.$('.docs .holder'),'投資家の一覧');sound(p,'投資家の一覧');ok(p.$$('.cockpit,main,#tabs').every(e=>!seen(e)),'投資家の一覧: ほかの画面は隠れる');ok(p.$$('.docs .holder b').map(e=>parseInt(e.textContent)).every((v,k,a)=>!k||a[k-1]>=v)&&p.$$('.docs .holder')[1].textContent.startsWith('Test Value Partners Ltd.20社'),'投資家の一覧: 会社の数の多い順');
+ p.$('.ways a[href="#i"]').click();await until(()=>p.$('.docs .holder'),'投資家の一覧');sound(p,'投資家の一覧');ok(p.$$('.cockpit,main,#tabs').every(e=>!seen(e)),'投資家の一覧: ほかの画面は隠れる');ok(p.$$('.docs .holder b').map(e=>parseInt(e.textContent)).every((v,k,a)=>!k||a[k-1]>=v)&&p.$$('.docs .holder')[1].textContent.startsWith('Test Value Partners Ltd.20社'),'投資家の一覧: 会社の数の多い順');
  type('テスト投資');await sleep(30);ok(p.$$('.docs .holder').length===1&&p.d.activeElement!==p.$('.docs .holder')&&p.w.location.hash==='#i','投資家の一覧: 検索欄で絞れて、画面は変わらない');type('');
  [...p.$$('.docs .holder')].find(e=>e.textContent.includes('Test Value')).click();await until(()=>p.$('.docs .trend'),'投資家のページ');sound(p,'投資家のページ');
  ok(p.$('.card h2').textContent==='Test Value Partners Ltd.'&&p.w.scrollY===0&&p.d.title.startsWith('Test Value'),'投資家: 名前が出る');
@@ -97,6 +97,35 @@ async function investors(width,ok,sound){
  p=await open(width,'#i/E20098');await until(()=>p.$('.docs .empty')?.textContent.includes('読み込めませんでした'),'投資家の失敗');ok(true,'投資家: 読めないときは、そう言う');
  p=await open(width,'#i/E99997');await until(()=>p.$('.docs .empty')?.textContent.includes('報告はありません'),'無い投資家');ok(true,'投資家: 無い番号を、失敗と言わない');
  p=await open(width,'#c/1008');await until(()=>p.$('.docs .item'),'番号違いの会社');p.$('.docs .item .row').click();await sleep(20);ok(p.$('.docs').textContent.includes('書類には証券コードが「1080」と書かれていますが'),'書類の証券コードを正したことを示す')}
+
+// 自社株買いの残り枠(#b)、動きの重なり(#x)、書き出し
+async function boards(width,ok,sound){
+ let p=await open(width);await until(()=>p.$('.item'),'一覧');const type=t=>{p.$('#q').value=t;p.$('#q').dispatchEvent(new p.w.Event('input'))},who=()=>p.$$('.docs .item .who').map(e=>e.textContent).join(),n=()=>p.$$('.card .stat b').map(e=>e.textContent).join();
+ p.$('.ways a[href="#b"]').click();await until(()=>p.$('.docs .item'),'残り枠');sound(p,'残り枠');ok(p.$$('.cockpit,main,#tabs').every(e=>!seen(e))&&p.d.title.startsWith('自社株買いの残り枠'),'残り枠: ほかの画面は隠れる');
+ ok(n()==='1,1,1,1,2','残り枠: 件数 '+n());ok(who()==='これから株式会社,株式会社第一テスト総合研究所ホールディングス','残り枠: まず枠の残る会社を、残りの大きい順に '+who());
+ ok(p.$('.docs .item').textContent.includes('100億円')&&p.$('.docs .item').textContent.includes('まだ0円')&&p.$$('.docs .item')[1].textContent.includes('7.0%'),'残り枠: 残りの額と消化率 '+p.$$('.docs .item')[1].textContent);
+ const s=p.$('.docs select');s.selectedIndex=1;s.onchange();ok(who().startsWith('株式会社第一'),'残り枠: 消化率の高い順');
+ const pick=k=>p.$$('.card .stat')[k].click();pick(2);ok(who()==='買い終えた株式会社'&&!p.$('.docs .item .big b')&&p.$('.docs .item').textContent.includes('500万株を消却'),'残り枠: 買い終えた会社は、残りの額を出さない');
+ pick(3);ok(who()==='期間が過ぎた株式会社'&&p.$('.docs .item').textContent.includes('残して終わった'),'残り枠: 期間が終わった会社');pick(4);ok(p.$$('.docs .item').length===2&&who().includes('=消却だけ'),'残り枠: 消却した会社に絞れる');ok(p.d.activeElement===p.$$('.card .stat')[4],'残り枠: 押した所にいる');
+ type('消却だけ');await sleep(30);ok(p.$$('.docs .item').length===1&&p.w.location.hash==='#b','残り枠: 検索欄で絞れて、画面は変わらない');
+ // 書き出し: 画面に出ている一覧が、そのまま入る
+ let file=null,name='';p.w.URL.createObjectURL=b=>{file=b;return'#'};p.w.HTMLAnchorElement.prototype.click=function(){name=this.download};const make=async()=>{file=null;p.$$('.takeout .link')[1].click();return new TextDecoder('utf-8',{ignoreBOM:true}).decode(await file.arrayBuffer())};
+ let t=await make();ok(t.startsWith('\ufeff証券コード,会社,')&&t.includes('"\'=消却だけ,株式会社"')&&t.trim().split('\r\n').length===2,'書き出し: 記号で始まる名前を式にせず、区切りも崩さない '+t);ok(name==='開示レーダー_自社株買いの残り枠_20261225.csv','書き出し: ファイル名 '+name);
+ let text='';Object.defineProperty(p.w.navigator,'clipboard',{configurable:true,value:{writeText:async v=>{text=v}}});const md=async()=>{text='';p.$$('.takeout .link')[0].click();await until(()=>text&&p.$('.takeout .note').textContent.includes('コピーしました'),'コピー');return text};
+ t=await md();ok(t.startsWith('# 自社株買いの残り枠')&&t.includes('出典: EDINET')&&t.includes('| --- |')&&t.includes('2万株'),'書き出し: 出典と表が入る '+t);
+ type('');p.$('.back button').onclick();await until(()=>seen(p.$('.cockpit')),'残り枠から戻る');
+ // 重なり
+ p.w.location.hash='#x';await until(()=>p.$('.docs .facts'),'重なり');sound(p,'重なり');ok(n()==='0,1,0,1','重なり: 証券会社を外した件数 '+n());ok(!p.$('.docs').textContent.includes('テスト証券')&&p.$('#pro').getAttribute('aria-pressed')==='true','重なり: はじめは証券会社を外している');
+ p.$('#pro').click();ok(n()==='1,2,1,1'&&p.$('.docs .item').textContent.includes('テスト証券')&&p.$('.docs .item').textContent.includes('6.10% → 7.20%')&&p.d.activeElement===p.$('#pro'),'重なり: 含めると3つとも重なる '+n());sound(p,'重なり(すべて)');
+ t=await md();ok(t.includes('テスト証券株式会社 6.10%→7.20%'),'重なり: 書き出し');
+ // 会社と投資家の書き出し
+ p.w.location.hash='#c/1009';await until(()=>p.d.title.startsWith('買い終えた')&&p.$('.takeout .link:not([disabled])'),'会社の書き出し');sound(p,'会社の書き出し');t=await make();const L=t.trim().split('\r\n');ok(L.length===4&&L[0].includes('残っている金額（円）')&&t.includes(',3000000000,2000000000,'),'会社: 4分類を1つの表に '+t);
+ ok(L.every(l=>l.replace(/"[^"]*"/g,'').split(',').length===L[0].split(',').length),'会社: どの行も列の数が同じ');t=await md();ok(t.includes('## 自社株買い（1件）')&&t.includes('| 7.20% | 6.10% |')&&!t.includes('## 重要な出来事'),'会社: 分類ごとの表になる '+t);
+ p.w.location.hash='#i/E20077';await until(()=>p.d.title.startsWith('Test Value')&&p.$('.takeout'),'投資家の書き出し');t=await make();ok(t.includes('投資先1株式会社,それより前,6\r\n'),'投資家: 推移を書き出せる');
+ p=await open(width,'#c/9999');await until(()=>p.$('.docs')?.textContent.includes('読み込めませんでした'),'履歴の失敗');ok(p.$$('.takeout .link').every(b=>b.disabled),'履歴を読めないときは、欠けたまま書き出さない');
+ // 直接開く・読めない
+ p=await open(width,'#b');await until(()=>p.$('.docs .item'),'直接開いた残り枠');p.$('.back button').click();await until(()=>seen(p.$('main .item')),'直接開いた後の一覧');
+ const real=p.w.fetch;p.w.fetch=(u,...a)=>String(u).startsWith('cross.json')?Promise.reject(new Error('x')):real.call(p.w,u,...a);p.w.location.hash='#x';await until(()=>p.$('.docs .empty')?.textContent.includes('読み込めませんでした'),'重なりの失敗');ok(!p.$('.takeout'),'重なり: 読めないときは、そう言う')}
 
 // オーラが動き続けること。会社ページや裏に回ったときは止まること(電池を使い続けない)
 async function aura(){

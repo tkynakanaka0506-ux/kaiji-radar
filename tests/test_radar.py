@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from disclosure import statefile
-from disclosure import archive, edinet, extract, history, holders, live, verify, watch
+from disclosure import archive, cross, edinet, extract, history, holders, live, quota, verify, watch
 from disclosure.build import JST, due, losses, update
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -428,7 +428,7 @@ class PublishTest(unittest.TestCase):
     def test_company_page_opens_by_url_and_returns_to_the_same_place(self):
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
         # 会社ページの目印(#c/コード)が、分類の目印(#holders など)とぶつからない
-        self.assertIn("PAGE=/^#(?:c\\/([0-9A-Z]{4})(?:\\/([0-9A-Z]+))?|(i)(?:\\/(E\\d{5}))?)$/", page)  # RSSで配った #c/コード/書類番号 の形は変えない
+        self.assertIn("PAGE=/^#(?:c\\/([0-9A-Z]{4})(?:\\/([0-9A-Z]+))?|(i)(?:\\/(E\\d{5}))?|([bx]))$/", page)  # RSSで配った #c/コード/書類番号 の形は変えない
         route = page[page.index("function route("):page.index("// サイトの中で移ってきた画面")]
         for part in ("left=scrollY", "scrollTo(0,left)", "document.title=TITLE"):
             self.assertIn(part, route)
@@ -459,7 +459,7 @@ class PublishTest(unittest.TestCase):
         self.assertNotRegex(yml, r"push[^\n]*(--force|-f\b)")
         publish = yml[yml.index("- name: 公開"):]
         self.assertIn("github.event_name != 'pull_request'", publish)
-        self.assertTrue(re.search(r"git add radar/data\.json radar/status\.json radar/history radar/holders radar/rss disclosure/archive\n", publish))
+        self.assertTrue(re.search(r"git add radar/data\.json radar/status\.json radar/history radar/holders radar/buybacks\.json radar/cross\.json radar/rss disclosure/archive\n", publish))
 
 
 class EventReadingTest(unittest.TestCase):
@@ -923,6 +923,62 @@ class WatchTest(unittest.TestCase):
         self.assertLess(len(picture), 1_000_000)
         config = (ROOT / "wrangler.jsonc").read_text(encoding="utf-8")
         self.assertIn('"directory": "./radar"', config)  # 画面だけを公開する。残した書類やプログラムは出さない
+
+
+class BoardsTest(unittest.TestCase):
+    """自社株買いの残り枠(buybacks.json)と、動きの重なり(cross.json)の材料。"""
+
+    def paper(self, doc_id, asof, plans, code="1001", **extra):
+        return {"id": doc_id, "cat": "buybacks", "at": asof + " 10:00", "title": "自己株券買付状況報告書", "filer": f"会社{code}", "by": f"E0{code}", "code": code,
+                "company": f"会社{code}", "state": "ok", "detail": {"asof": asof, "plans": plans}, **extra}
+
+    def plan(self, total, start="2026-05-01", to="2027-04-30", month=10):
+        return {"from": start, "to": to, "max": [100, 1000], "month": [1, month], "total": [0, total]}
+
+    def quota(self, *items):
+        firms = {}
+        for i in items:
+            firms.setdefault(i["code"], []).append(i)
+        return quota.gather(firms)
+
+    def test_only_the_latest_report_of_each_plan_is_used(self):
+        plans, _ = self.quota(self.paper("S1", "2026-10-31", [self.plan(300)]), self.paper("S2", "2026-11-30", [self.plan(400)]),
+                              self.paper("S3", "2026-11-30", [self.plan(450)], at="2026-12-20 10:00", fixed=True, fix={"id": "S2"}))
+        self.assertEqual([(p["id"], p["total"][1]) for p in plans], [("S3", 450)])
+
+    def test_plans_which_disappeared_are_not_shown_as_remaining(self):
+        done, stopped = self.plan(1000, "2026-04-01"), self.plan(200, "2026-06-01")
+        plans, _ = self.quota(self.paper("S1", "2026-10-31", [done, stopped]), self.paper("S2", "2026-11-30", [self.plan(10)]))
+        self.assertEqual(sorted(p["from"] for p in plans), ["2026-04-01", "2026-05-01"])
+
+    def test_wrong_end_date_does_not_drop_the_plan(self):
+        """日本化薬の実例: 終わりの日を1年前と書いた報告で、進行中の枠が一覧から消えた。"""
+        plans, _ = self.quota(self.paper("S1", "2026-11-30", [self.plan(784, "2026-05-12", "2026-03-31")]))
+        self.assertEqual([(p.get("to"), p["check"]) for p in plans], [(None, True)])
+        # 始まりの年を間違えただけの、もう終わった枠(九州フィナンシャルグループの実例)は、いまの枠として出さない
+        old = self.paper("S1", "2026-03-31", [self.plan(1000, "2026-10-01", "2026-03-31")], code="1002")
+        self.assertEqual([p["code"] for p in self.quota(old, self.paper("S2", "2026-11-30", [self.plan(10)]))[0]], ["1001"])
+
+    def test_brokers_are_told_apart_by_the_report_they_use(self):
+        def row(by, name, title, n):
+            return [{"id": f"{by}{k}", "cat": "holders", "by": by, "filer": name, "title": title} for k in range(n)]
+        special, plain = "変更報告書(特例対象株券等)", "変更報告書"
+        rows = row("E1", "野村證券株式会社", special, 3) + row("E2", "FMR LLC", special, 2) + row("E2", "FMR LLC", plain, 1) + row("E3", "エフィッシモ キャピタル", plain, 5) \
+            + row("E3", "エフィッシモ キャピタル", special, 1) + row("E4", "岡三証券株式会社", plain, 4) + row("E5", "Oasis Management Company Ltd.", plain, 3)
+        self.assertEqual(cross.pros({"1001": rows}), {"E1", "E2", "E4"})
+
+    def test_overlap_needs_two_kinds_of_facts(self):
+        def firm(code, profit, before):
+            return [{"id": f"H{code}", "cat": "holders", "at": "2026-12-01 10:00", "title": "変更報告書", "filer": "投資家", "by": "E9", "code": code, "company": f"会社{code}", "state": "ok",
+                     "detail": {"ratio": 7.0, "before": before, "on": "2026-11-25"}},
+                    {"id": f"K{code}", "cat": "results", "at": "2026-11-13 10:00", "title": "半期報告書", "filer": f"会社{code}", "by": f"E0{code}", "code": code, "company": f"会社{code}",
+                     "state": "ok", "detail": {"profit": profit}}]
+        firms = {"1001": firm("1001", [200, 100], 6.0), "1002": firm("1002", [200, 100], 8.0), "1003": firm("1003", [-50, -100], 6.0),  # 比率が下がった、赤字が減っただけ
+                 "1004": firm("1004", [200, 100], 6.0)}
+        firms["1004"][0]["fix"] = {"gone": True}  # 取り下げた報告は数えない
+        since, rows = cross.gather(firms, {code: history.trends(r) for code, r in firms.items()})
+        self.assertEqual([r["code"] for r in rows], ["1001"])
+        self.assertEqual((rows[0]["up"][0]["from"], rows[0]["up"][0]["ratio"], rows[0]["gain"]["half"], since), (6.0, 7.0, True, "2026-10-02"))
 
 
 class HoldersTest(unittest.TestCase):
