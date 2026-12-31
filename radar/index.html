@@ -446,6 +446,7 @@ function detail(i){
  const d=i.detail||{},box=el('div','inner');
  if(i.cat==='buybacks'&&d.plans)box.append(...d.plans.map(p=>plan(p,d)));
  if(d.purpose)box.append(el('p','sub','目的：'+d.purpose));
+ if(i.wrote)box.append(el('p','sub',`書類には証券コードが「${i.wrote}」と書かれていますが、会社名と突き合わせて${i.code?i.code+'の書類として載せています':'使っていません'}。`));
  box.append(el('p','sub',`${i.title}${i.cat==='holders'||!i.filer||i.filer===i.company?'':'、提出 '+i.filer}、${day(i.at.slice(0,10))} ${i.at.slice(11,16)}に提出`));
  const a=el('a','link hex','EDINETで書類を開く');a.href=`https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?${encodeURIComponent(i.id)},,`;a.target='_blank';a.rel='noopener';
  box.append(a);

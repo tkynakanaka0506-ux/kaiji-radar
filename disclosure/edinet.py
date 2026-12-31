@@ -32,7 +32,7 @@ CATEGORY_BY_TYPE = {
     "160": RESULTS, "170": RESULTS,                 # 半期報告書・訂正
 }
 # 読み取り方の版。中身の読み方を変えたら数字を上げると、取り込み済みの書類も読み直す
-READING = {HOLDERS: 2, BUYBACKS: 3, EVENTS: 3, RESULTS: 3}
+READING = {HOLDERS: 2, BUYBACKS: 3, EVENTS: 4, RESULTS: 3}
 FIXES = 200  # 訂正書類の「何を直したか」の読み方の版(×100で上の版に足す)
 CORRECTIONS = {"360", "230", "190", "130", "150", "170"}
 
@@ -148,6 +148,7 @@ def fill(item, rows):
     if item["cat"] == HOLDERS:
         item["company"] = detail.pop("company")
         item["code"] = detail.pop("code")
+        item.pop("wrote", None)  # 書類のコードを読み直したので、正したことの印も付け直す
     item["detail"] = {k: v for k, v in detail.items() if v is not None}
     item["state"] = "ok"
     return item
@@ -168,9 +169,10 @@ def note_fix(item, rows, text, submitted):
 
 
 def short_code(code):
-    """証券コードは5桁で届く。末尾の1桁を落とした4桁が、ふだん使われるコード。"""
+    """証券コードは5桁で届く。末尾の1桁を落とした4桁が、ふだん使われるコード。
+    形は「数字・数字か英字・数字・数字か英字」(7203、686A)。提出者がEDINETコード(E42345)などを書き間違えたものは通さない。"""
     code = clean(code) or ""
-    return code[:4] if re.fullmatch(r"[0-9A-Z]{4,5}", code) and code[:4] != "0000" else None
+    return code[:4] if re.fullmatch(r"[1-9][0-9A-Z][0-9][0-9A-Z][0-9]?", code) else None
 
 
 def day(text):

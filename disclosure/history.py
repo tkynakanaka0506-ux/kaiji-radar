@@ -6,15 +6,17 @@
 大株主の比率は、提出日ではなく比率が変わった日(報告義務発生日)で並べる。何回分もまとめて出す株主がいるため。
 訂正された書類は訂正後の値に置き換え、取り下げられた書類は推移に入れない。
 """
+import html
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 from disclosure import archive
 from disclosure import statefile
 
 FOLDER = Path(__file__).resolve().parent.parent / "radar" / "history"
-CODE = re.compile(r"[0-9A-Z]{4}")
+CODE = re.compile(r"[1-9][0-9A-Z][0-9][0-9A-Z]")
 
 
 def current(items):
@@ -73,12 +75,49 @@ def trends(items):
     return sorted(found, key=lambda t: (t["points"][-1][0], t["points"][-1][1]), reverse=True)
 
 
+def same(name):
+    """会社名を比べるための形。空白・中点と「(株)」の違いをそろえる。"""
+    return re.sub(r"[\s・]", "", unicodedata.normalize("NFKC", name or "")).replace("(株)", "株式会社").casefold()
+
+
+def correct(items):
+    """大株主の書類に書かれた証券コードの間違いを正す。書かれた元のコードは wrote に残す。
+
+    大株主の書類のコードは提出者の手書きなので、打ち間違い(7501→7051)やEDINETコードの記入(E423…)がある。
+    会社が自分で出した書類のコードは確かなので、会社名でそれと突き合わせる。同じ名前の会社が2つあるときは正さない。
+    会社自身の書類が無いときは、ほかの大株主がそろって書いているコードを使う。決め手が無ければ、そのままにする。
+    """
+    official, owner, told = {}, {}, {}
+    for i in items:
+        if i["cat"] != "holders" and i.get("code") and i.get("company"):
+            official.setdefault(same(i["company"]), set()).add(i["code"])
+            owner.setdefault(i["code"], set()).add(same(i["company"]))
+    holders = [i for i in items if i["cat"] == "holders" and i.get("company")]
+    for i in holders:
+        i["company"] = html.unescape(i["company"])
+        i["code"] = i.pop("wrote", i.get("code"))  # 前に正したものも、書かれたコードから決め直す
+        if CODE.fullmatch(i["code"] or "") and i["code"] not in owner:
+            told.setdefault(same(i["company"]), set()).add(i["code"])
+    for i in holders:
+        name, code = same(i["company"]), i["code"]
+        right = official.get(name)
+        if not right and (not CODE.fullmatch(code or "") or code in owner):
+            right = told.get(name)  # コードの形が違うか、別の会社のコードになっている
+        if right and len(right) == 1 and code not in right:
+            i["code"] = next(iter(right))
+            if code:
+                i["wrote"] = code
+        elif code and not CODE.fullmatch(code):
+            i["code"], i["wrote"] = None, code
+
+
 def collect(items, source=archive.FOLDER):
     """残した書類と直近の書類を、会社ごとに新しい順で並べる。({証券コード: 書類}, 集め始めた日)"""
     merged = {}
     for path in sorted(Path(source).glob("*/*.jsonl")):
         merged.update(archive.load(path))
     merged.update({i["id"]: i for i in items})
+    correct(list(merged.values()))  # itemsの中身も正される
     first = {}
     for i in merged.values():
         first[i["cat"]] = min(first.get(i["cat"], "9999"), i["at"][:10])
