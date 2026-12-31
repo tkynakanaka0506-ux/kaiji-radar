@@ -1,6 +1,10 @@
 // Cloudflareで公開する設定。radar/ の中だけを、そのまま出す
+// worker.js(使われ方の計測)を通すのは2つの宛先だけ。ほかは今までどおり直接出すので、計測が止まっても画面は動く
 {
   "name": "kaiji-radar",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./radar" }
+  "main": "./worker.js",
+  "assets": { "directory": "./radar", "binding": "ASSETS", "run_worker_first": ["/hit", "/stats.json"] },
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }]
 }
