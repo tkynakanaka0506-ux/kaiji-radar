@@ -132,7 +132,7 @@ body:has(.status[data-s=bad]) .strip i{display:none}.strip i{font-style:normal;c
 .stat{display:grid;grid-template-columns:10.2em minmax(0,1fr) 2.8em;gap:10px;align-items:center;width:100%;min-height:34px;margin:0;border:0;border-bottom:1px solid var(--line);background:none;padding:2px 0;text-align:left;font-size:15px;cursor:pointer;transition:background var(--fast)}
 .stat:last-child{border:0}
 .stat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat b{font:600 21px/1.2 var(--num);text-align:right}
+.stat b{font:600 21px/1.2 var(--num);text-align:right;white-space:nowrap}
 .stat:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),transparent)}
 
 .core{grid-area:core;display:flex;flex-direction:column;align-items:center;--c:var(--cyan)}
@@ -249,7 +249,7 @@ td+td{font-size:16px;color:var(--dim);width:7.4em}
 .at-firm .firm{display:grid}.at-firm :is(.cockpit,main,#tabs){display:none}
 .firm .back{grid-column:1/-1;justify-self:start}.firm .back button{padding:0 32px;font-size:15px;font-weight:700;cursor:pointer}
 .card .head{padding-bottom:22px}.card h2{outline:0}.card .code{margin:12px 0 0;font:600 34px/1.1 var(--num);color:#fff}.card .code small{margin-left:10px;font:400 14px var(--sans);color:var(--dim)}
-.card .stat{grid-template-columns:8em minmax(0,1fr) 2em;min-height:44px;--k:var(--cyan)}.card .stat[aria-pressed=true]{color:var(--hot);background:linear-gradient(90deg,rgba(98,216,255,.22),transparent)}
+.card .stat{grid-template-columns:8.6em minmax(0,1fr) 2.6em;min-height:44px;--k:var(--cyan)}.card .stat[aria-pressed=true]{color:var(--hot);background:linear-gradient(90deg,rgba(98,216,255,.22),transparent)}
 .card .stat:disabled{cursor:default;color:var(--dim);background:none}
 .card .link{margin:16px 0 0}.card .link .st{margin-right:8px}
 .side{display:grid;gap:16px}
@@ -266,6 +266,10 @@ td+td{font-size:16px;color:var(--dim);width:7.4em}
 .holder{display:flex;align-items:baseline;gap:4px 12px;padding:13px 16px;text-decoration:none}.holder+.holder{border-top:1px solid var(--line)}
 .holder span{margin-right:auto;font-weight:700;font-size:16px;line-height:1.45;text-decoration:underline rgba(98,216,255,.5) 1px;text-underline-offset:5px}
 .holder b{flex:none;font-size:26px}.holder u{font:400 14px var(--sans);text-decoration:none;color:var(--dim)}.holder small{flex:none;width:6.2em;text-align:right;font-size:14px;color:var(--dim)}
+.gauge-line{display:flex;align-items:center;gap:14px}.gauge-line .gaugebar{flex:1}.gauge-line b{flex:none;min-width:3.1em;text-align:right;font:500 24px/1.2 var(--num)}.flag.cool{--k:var(--cyan)}
+/* 重なりの行: 左に何が起きたか、右に中身 */
+.facts{width:100%;margin-top:8px;border-collapse:collapse}.facts th{width:6em;padding:6px 10px 6px 0;text-align:left;vertical-align:top;font-weight:400;font-size:14px;color:var(--dim)}.facts td{padding:5px 0;text-align:left;font:400 15px/1.6 var(--sans);white-space:normal}.facts b{white-space:nowrap}.facts b{font:500 22px/1.3 var(--num)}.facts small{display:inline-block;font-size:14px;color:var(--dim)}.facts span{font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.card .pair .link{margin:0;padding:0 6px;font-size:14px;letter-spacing:0}.pair .link:disabled{opacity:.45;cursor:default}
 .docs .pick{margin-top:12px}.card .note{margin-top:12px;font-size:14px;color:var(--dim)}
 .empty{padding:22px 16px 26px;color:var(--dim)}
 /* 新着の受け取り方。RSSのURLと、登録のしかた */
@@ -287,7 +291,7 @@ nav{display:none}
 @media(min-width:960px) and (max-width:1120px){.title{--s:calc(var(--w)*.148)}.gauge[data-augmented-ui]{padding:18px 14px 10px}.gname b{font-size:46px}.gname{font-size:15px;letter-spacing:.02em}.gname .hex{padding:0 18px}}
 @media(max-width:719px){
  header{padding:14px 14px 10px;gap:8px}.title{--w:min(84vw,330px);--h:56.3px;--s:calc(var(--w)*.126)}.scope{width:calc(var(--s)*1.35);stroke-width:1.1}.strip{letter-spacing:.13em}.lead{display:none}.tools{flex-basis:100%;gap:8px}.fav{padding:0 20px}.fav span{position:absolute;clip-path:inset(50%)}.fav .st{margin-right:0}#feed{padding:0 19px}
- .ways{justify-content:space-between;gap:8px;font-size:14px}.ways a{padding:5px 2px}.holder{padding:13px 14px}.holder small{width:auto}
+ .ways{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 8px;font-size:14px}.ways a{padding:5px 2px}.holder{padding:13px 14px}.holder small{width:auto}
  .notice{margin:0 14px 10px}
  /* スマホ: 左にレーダー、右に4分類の件数。分類の切り替えは親指の届く下側 */
  .cockpit{margin:0 14px;padding:0;grid-template:"core a" auto "core c" auto "core d" auto "core b" auto/158px minmax(0,1fr);gap:0 16px}
@@ -314,7 +318,7 @@ nav{display:none}
  footer{padding-bottom:96px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-@media(max-width:374px){.cockpit{grid-template-columns:134px minmax(0,1fr);gap:0 12px}.dial{width:120px}.hub b{font-size:15px}.gname{font-size:14px;letter-spacing:0;gap:4px}.gname b{font-size:28px}nav button{--d:15px;font-size:12.5px}.cbot{font-size:13px}}
+@media(max-width:374px){.card .pair .link{font-size:12.5px;padding:0}.cockpit{grid-template-columns:134px minmax(0,1fr);gap:0 12px}.dial{width:120px}.hub b{font-size:15px}.gname{font-size:14px;letter-spacing:0;gap:4px}.gname b{font-size:28px}nav button{--d:15px;font-size:12.5px}.cbot{font-size:13px}}
 </style>
 </head>
 <body>
@@ -325,7 +329,7 @@ nav{display:none}
     <circle pathLength="100" cx="32" cy="32" r="15"/><path class="hot" pathLength="100" d="M32 32L50.4 13.6"/><path pathLength="100" d="M32 0V12M32 52V64M0 32H12M52 32H64M28 32H36M32 28V36"/><rect x="42" y="18" width="4" height="4"/></svg>
    <div class="lock"><div class="over" aria-hidden="true"><span class="sys">SYS-04 / JP</span><i class="ln a"></i></div><h1><span class="kj">開示</span><span class="kn">レーダー</span></h1><div class="under" aria-hidden="true"><span class="strip">EDINET DISCLOSURE RADAR <i>// LIVE</i></span><i class="ln c"></i></div><i class="ln b"></i><i class="ln v"></i><i class="ln d"></i></div></div><p class="lead">会社や大株主が国に出した書類を、4つに分けて新しい順に並べています。</p></div>
   <div class="tools"><button class="hex fav" id="fav" type="button" aria-pressed="false"><span>お気に入り</span><b>0</b></button><button class="hex fav" id="feed" type="button" aria-haspopup="dialog"><span>新着を受け取る</span></button><div class="search hex"><label for="q">会社名・コード・株主名で探す</label><input id="q" type="search" autocomplete="off" placeholder="会社名・コード・株主名で探す"></div>
-   <p class="ways"><a href="#i">投資家から探す</a><a href="guide.html">このサイトの見方</a></p></div>
+   <p class="ways"><a href="#b">自社株買いの残り枠</a><a href="#x">動きの重なり</a><a href="#i">投資家から探す</a><a href="guide.html">このサイトの見方</a></p></div>
 </header>
 <p class="notice" id="notice" role="status" hidden></p>
 <div class="cockpit rest" id="cockpit">
@@ -391,6 +395,7 @@ function change([now,before]){
 
 // 自社株買い: 使った割合は、金額と株数のうち進んでいる方(どちらかが上限に届くと終わるため)
 const used=p=>p.rate?Math.max(...p.rate):p.max&&p.total?Math.max(...[0,1].filter(n=>p.max[n]>0).map(n=>p.total[n]/p.max[n]*100),0):null;
+const unspent=p=>p.max&&p.total?Math.max(0,p.max[1]-p.total[1]):null; // 金額の枠の残り
 const plans=i=>i.detail.plans||[];
 const bought=i=>plans(i).reduce((sum,p)=>sum+(p.month?p.month[1]:0),0);
 const progress=i=>Math.max(-1,...plans(i).map(p=>used(p)??-1));
@@ -557,6 +562,34 @@ $('feeds-copy').onclick=async()=>{let ok=true;
 $('fav').onclick=()=>{if(!data)return;const back=!!(firm||inv);favOnly=back||!favOnly;if(back)leave();shown={};liked();strip();draw(null,true);if(favOnly){const y=$('main').getBoundingClientRect().top;scrollBy({top:y-12,behavior:calm.matches||back?'auto':'smooth'})}};
 addEventListener('storage',e=>{if(e.key==='radar.favs'){favs=readFavs();liked()}});
 
+// 表計算やAIに渡せる形で書き出す。すべてこの端末の中で作り、外へは送らない
+// 行は {列の名前: 値}。値は [もとの数字, 読むための書き方] でもよい。CSVはもとの数字、Markdownは読むための書き方を使う
+const YEN=n=>n==null?null:[n,yen(n)],PCT=n=>n==null?null:[+n.toFixed(2),pct(n)],STOCK=n=>n==null?null:[n,stock(n)],raw=v=>Array.isArray(v)?v[0]:v,said=v=>v==null?'':String(Array.isArray(v)?v[1]:v);
+const heads=rows=>[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>rows.some(r=>r[k]!=null&&r[k]!==''));
+function csv(groups){
+ const rows=groups.flatMap(g=>g.rows),cols=heads(rows),q=v=>{v=raw(v);if(v==null)return'';if(typeof v==='number')return String(v);v=String(v).replace(/\s+/g,' ');if(/^[=+\-@]/.test(v))v="'"+v;return/[",]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}; // 記号で始まる言葉を、表計算の式として動かさない
+ return'\ufeff'+[cols,...rows.map(r=>cols.map(c=>r[c]))].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n'}
+function markdown(title,notes,groups){
+ const q=v=>said(v).replace(/\s+/g,' ').replace(/\|/g,'｜'),line=a=>`| ${a.join(' | ')} |`;
+ return[`# ${title}`,'',...[...notes,`データの時点: ${data.generated_at.slice(0,16).replace('T',' ')}`,'出典: EDINET（金融庁）の書類を、開示レーダーが加工して作成。売買をすすめるものではありません',`ページ: ${location.href}`].map(n=>'- '+n),
+  ...groups.filter(g=>g.rows.length).flatMap(g=>{const cols=heads(g.rows).filter(c=>c!=='分類');return['',`## ${g.title}（${g.rows.length}件）`,'',line(cols.map(c=>c.replace(/（[円株％]）$/,''))),line(cols.map(()=>'---')),...g.rows.map(r=>line(cols.map(c=>q(r[c]))))]})].join('\n')+'\n'}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text);return true}catch{}
+ const t=el('textarea');t.value=text;t.readOnly=true;t.style.cssText='position:fixed;top:0;opacity:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();return ok}
+function takeout(name,make,wait){ // make() は {title,notes,groups}。押したときに作る
+ const box=el('div','takeout'),pair=el('div','pair'),done=el('p','note',wait||'');done.setAttribute('role','status');
+ const add=(label,f)=>{const b=el('button','link hex',label);b.type='button';b.disabled=!!wait;b.onclick=f;pair.append(b)};
+ add('Markdownでコピー',async()=>{const m=make(),ok=await copy(markdown(m.title,m.notes,m.groups));done.textContent=ok?'コピーしました。AIやメモに貼り付けられます。':'コピーできませんでした。CSVをお使いください。'});
+ add('CSVで保存',()=>{const a=el('a'),url=URL.createObjectURL(new Blob([csv(make().groups)],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=`開示レーダー_${name.replace(/[\\/:*?"<>|\s]+/g,' ').trim()}_${data.generated_at.slice(0,10).replace(/-/g,'')}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);done.textContent='CSVを作りました。表計算ソフトで開けます。'});
+ box.append(pair,done);return box}
+const papers=items=>CATS.map(([c,label])=>({title:label,rows:items.filter(i=>i.cat===c).flatMap(i=>{
+ const d=i.detail||{},base={分類:label,提出日時:i.at,書類:i.title,備考:i.fix?.gone?'取り下げ':i.fixed?`訂正${i.fix?.id?`（元の書類 ${i.fix.id}）`:''}`:i.state==='ok'?'':'中身を読み取れていません'},end={書類番号:i.id,EDINET:`https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?${encodeURIComponent(i.id)},,`};
+ if(c==='holders')return[{...base,株主:i.filer,比率が変わった日:d.on,'比率（％）':PCT(d.ratio),'前回の比率（％）':PCT(d.before),目的:d.purpose,...end}];
+ if(c==='events')return[{...base,種類:d.kind,要約:d.text,注意:d.flag,...end}];
+ if(c==='results'){const two=(k,v)=>({[k+'（円）']:YEN(v?.[0]),[`前の年の${k}（円）`]:YEN(v?.[1])});return[{...base,...two('売上高など',d.sales),...two('営業利益',d.operating),...two('純利益',d.profit),基準:d.basis,...end}]}
+ const cut=d.retired?{'消却した株数（株）':STOCK(d.retired[0])}:{};
+ return(plans(i).length?plans(i):[null]).map((p,k)=>({...base,時点:d.asof,...(p?{枠の始まり:p.from,枠の終わり:p.to,'上限の金額（円）':YEN(p.max?.[1]),'買った金額の合計（円）':YEN(p.total?.[1]),'残っている金額（円）':YEN(unspent(p)),'消化率（％）':PCT(used(p)),'この月に買った金額（円）':YEN(p.month?.[1]),'上限の株数（株）':STOCK(p.max?.[0]),'買った株数の合計（株）':STOCK(p.total?.[0])}:{}),...(k?{}:cut),...end}))})}));
+
 // 会社別の画面(#c/証券コード)。4分類の書類を、新しい順に1つの流れで見せる
 // これまでに集めた書類は、会社ごとのファイル(history/コード.json)から読む。無い(404)と読めなかったを区別する
 let past={};
@@ -598,7 +631,8 @@ function company(){
  for(const[c,label]of CATS){const n=all.filter(i=>i.cat===c).length,s=el('button','stat');s.type='button';s.disabled=!n;s.setAttribute('aria-pressed',only===c);s.append(el('span','',label),seg(all.length?n/all.length*100:0),el('b','',n));
   s.setAttribute('aria-label',`${label}だけを表示、${n}件`);s.onclick=()=>{only=only===c?null:c;company();$('firm').querySelectorAll('.stat')[CATS.findIndex(x=>x[0]===c)].focus({preventScroll:true})};head.append(s)}
  fav.type='button';fav.setAttribute('aria-pressed',on);fav.append(mark(),on?'お気に入りから外す':'お気に入りに登録');fav.onclick=()=>{like(firm,name);$('firm').querySelector('.card .link').focus({preventScroll:true})};head.append(fav);
- if(all.some(i=>i.state!=='wait')){const f=el('button','link hex');f.type='button';f.setAttribute('aria-haspopup','dialog');f.append(wave(),'この会社の新着を受け取る');f.onclick=()=>feeds(firm,name);head.append(f)}card.append(head);
+ if(all.some(i=>i.state!=='wait')){const f=el('button','link hex');f.type='button';f.setAttribute('aria-haspopup','dialog');f.append(wave(),'この会社の新着を受け取る');f.onclick=()=>feeds(firm,name);head.append(f)}
+ if(all.length)head.append(takeout(firm+' '+name,()=>({title:`${name}（${firm}）の開示書類`,notes:[past.state==='ok'&&past.since?`範囲: ${past.holders<past.since?`大株主の動きは${date(past.holders)}から、ほかは`:''}${date(past.since)}から`:'範囲: 直近2週間（自社株買いは5週間）','訂正の書類は、元の書類とは別の行に載っています'],groups:papers(all)}),past.state==='ok'||past.state==='none'?'':past.state==='error'?'これまでの書類を読み込めていないため、書き出せません。':'これまでの書類を読み込んでいます…'));card.append(head);
  const docs=el('section','list docs'),top=el('div','head in'),t=el('h2','mark'),list=el('div'),year=new Date().getFullYear()+'',max=shown.firm||FIRST*2,hit=all.filter(i=>!only||i.cat===only);t.append(el('span','','提出された書類'));
  top.append(t,el('p','',only?`${CATS.find(c=>c[0]===only)[1]}の${hit.length}件を表示`:past.state==='ok'&&past.since?`${past.holders<past.since?`大株主の動きは${date(past.holders)}、ほかは`:''}${date(past.since)}から集めた書類、${all.length}件`:`直近2週間に出た書類（自社株買いは5週間）、${all.length}件`));
  if(past.state==='error')top.append(el('p','','これまでの書類を読み込めませんでした。少し待ってから開き直してください。'));
@@ -621,7 +655,7 @@ async function directory(){if(names&&names.state!=='error')return;names={state:'
 const plain=t=>t.normalize('NFKC').toLowerCase().replace(/[\s・]/g,'');
 const READ={E31883:'オアシス・マネジメント',E36104:'NAVFニッポン・アクティブ・バリュー・ファンド',E34595:'AVI Asset Value Investors',E34138:'バリューアクト',E33309:'スリーディー・インベストメント',E24872:'Silchester',E39237:'Dalton'}; // 書類の名前と、ふだんの呼び方が違う投資家
 async function study(){
- const id=inv;if(id==='all'){directory();return}const k=id.slice(-2),stamp=data.generated_at;if(books[k]?.stamp===stamp&&books[k].state==='ok')return;
+ const id=inv;if(id==='all'){directory();return}if(BOARDS[id]){sheet(id);return}const k=id.slice(-2),stamp=data.generated_at;if(books[k]?.stamp===stamp&&books[k].state==='ok')return;
  try{books[k]={state:'ok',stamp,...await fetchJson(`holders/${k}.json`)}}catch{books[k]={...books[k],state:'error'}}
  if(inv===id)investor()}
 const now5=r=>r.points[r.points.length-1],shift=r=>{const b=r.start??(r.points.length>1?r.points[0][1]:null);return b==null?null:now5(r)[1]-b};
@@ -630,8 +664,9 @@ const HOLD=[['5%を超えて保有',r=>!under(r),'cyan'],['増えた',r=>shift(r
 const ORDER=[['新しい順'],['比率の高い順',r=>now5(r)[1]],['増えた幅の順',r=>shift(r)??-1e3],['減った幅の順',r=>-(shift(r)??1e3)]];
 const panel=(kind,title)=>{const s=el('section','list '+kind),h=el('div','head in'),t=el('h2','mark'),l=el('div');t.append(el('span','',title));h.append(t);s.append(h,l);s.dataset.augmentedUi=PANEL;return[s,h,l]};
 function sorter(list,at,set){const p=el('div','pick'),b=el('span','hex'),s=el('select');s.setAttribute('aria-label','並び順');s.append(...list.map(o=>new Option(o[0])));s.selectedIndex=at;s.onchange=()=>{set(s.selectedIndex);investor();$('firm').querySelector('.docs select').focus({preventScroll:true})};b.append(s);p.style.gridTemplateColumns='1fr';p.append(b);return p}
-function further(list,rest,step){if(rest<=0)return;const b=el('button','more hex',`続きを見る（あと${rest}${inv==='all'?'':'社'}）`),n=list.querySelectorAll('.item,.holder').length;b.type='button';b.onclick=()=>{step();investor();const r=$('firm').querySelectorAll('.docs .item,.docs .holder')[n];(r?.querySelector('.row')||r)?.focus({preventScroll:true})};list.append(b)}
+function further(list,rest,step){if(rest<=0)return;const b=el('button','more hex',`続きを見る（あと${rest}${inv==='all'?'':inv==='b'?'件':'社'}）`),n=list.querySelectorAll('.item,.holder').length;b.type='button';b.onclick=()=>{step();investor();const r=$('firm').querySelectorAll('.docs .item,.docs .holder')[n];(r?.querySelector('.row')||r)?.focus({preventScroll:true})};list.append(b)}
 function investor(){
+ if(BOARDS[inv])return board();
  const v=looks[inv]??={show:null,sort:0,n:FIRST},side=el('div','side'),all=inv==='all';
  if(all){
   const q=plain($('q').value),hit=(names?.holders||[]).filter(h=>!q||h[4].includes(q)),[card,head]=panel('card','投資家から探す'),[docs,top,list]=panel('docs',q?'見つかった投資家':'投資家の一覧');
@@ -648,12 +683,80 @@ function investor(){
  HOLD.forEach(([label,f,color],k)=>{const n=R.filter(f).length,s=el('button','stat');s.type='button';s.disabled=!n;s.style.setProperty('--k',`var(--${color})`);s.setAttribute('aria-pressed',v.show===k);s.append(el('span','',label),seg(R.length?n/R.length*100:0),el('b','',n));s.setAttribute('aria-label',`${label}会社だけを表示、${n}社`);
   s.onclick=()=>{v.show=v.show===k?null:k;v.n=FIRST;investor();$('firm').querySelectorAll('.stat')[k].focus({preventScroll:true})};head.append(s)});
  head.append(el('p','note','比率は、共同で持つ人の分を合わせた値です。5%以下になると報告の義務がなくなるため、その後の増減は分かりません。'));
+ if(R.length)head.append(takeout(name,()=>({title:`${name}の持ち株の比率`,notes:[`範囲: ${date(book.since)}からの報告`,'比率は共同で持つ人の分を合わせた値。5%以下になると報告の義務がなくなり、その後は分からない'],groups:[{title:'比率の推移',rows:R.flatMap(r=>[...(r.start==null?[]:[{証券コード:r.code,会社:r.company,時点:'それより前','比率（％）':PCT(r.start)}]),...r.points.map(p=>({証券コード:r.code,会社:r.company,時点:p[0],'比率（％）':PCT(p[1])}))])}]})));
  const hit=R.filter(r=>v.show==null||HOLD[v.show][1](r)),by=ORDER[v.sort][1],year=new Date().getFullYear()+'';if(by)hit.sort((a,b)=>by(b)-by(a));
  if(R.length){top.append(el('p','',`${date(book.since)}から集めた報告に出てくる${R.length}社${v.show==null?'':`のうち、「${HOLD[v.show][0]}」の${hit.length}社`}。増えた・減ったは、この期間の最初と比べています。`),sorter(ORDER,v.sort,n=>v.sort=n));
   // 同じ日に何社も動いたことが分かるように、比率が変わった日でまとめる
   let last='';for(const r of hit.slice(0,v.n)){const d=now5(r)[0];if(!by&&d!==last){const n=hit.filter(x=>now5(x)[0]===d).length;list.append(el('h3','day',(d.startsWith(year)?'':+d.slice(0,4)+'年')+day(d)+(n>1?`に${n}社`:'')));last=d}list.append(trend(r))}
   further(list,hit.length-v.n,()=>v.n+=STEP)
  }else list.append(el('p','empty',!book?'読み込んでいます…':book.state==='error'?'この投資家の報告を読み込めませんでした。少し待ってから開き直してください。':'この投資家の、比率を読み取れた報告はありません。'));
+ side.append(card);$('firm').replaceChildren(goback(),side,docs)}
+// 自社株買いの残り枠(#b)と、動きの重なり(#x)。材料は会社を横断した1つずつのファイル
+const sheets={};
+async function sheet(id){
+ const stamp=data.generated_at;if(sheets[id]?.stamp===stamp&&sheets[id].state==='ok')return;
+ try{const d=await fetchJson(BOARDS[id].file);sheets[id]={state:'ok',stamp,...BOARDS[id].read(d)}}catch{sheets[id]={...sheets[id],state:'error'}}
+ if(inv===id)investor()}
+const today=()=>data.generated_at.slice(0,10); // 更新した日。開いた端末の時計は使わない
+const FULL=99; // 1株単位の端数が残るので、99%以上を「買い終えた」とする
+const state=p=>{const u=used(p);return p.gone?'gone':u==null?'none':u>=FULL?'done':p.to&&p.to<today()?'over':u===0?'zero':'going'};
+const recent=p=>p.month&&p.asof.slice(0,7)>=sheets.b.month?p.month[1]:-1;
+const signals=(r,off)=>[(r.up||[]).filter(u=>!off||!u.pro),r.buy,r.gain],climb=r=>Math.max(0,...signals(r,looks.x.off)[0].map(u=>u.ratio-(u.from??0)));
+const has=(...need)=>r=>{const g=signals(r,looks.x.off);return need.every(k=>k?g[k]:g[0].length)},total=r=>signals(r,looks.x.off).filter(g=>Array.isArray(g)?g.length:g).length;
+const LABEL={going:'買い付け中',zero:'まだ0円',done:'買い終えた',over:'期間が終わった',gone:'消却のみ',none:'金額を読み取れていない'};
+const BOARDS={
+ b:{file:'buybacks.json',title:'自社株買いの残り枠',list:'残り枠の一覧',unit:'件',
+  notes:['会社が「ここまで買ってよい」と決めた上限から、これまでに買った額を引いたものです。毎月の報告をもとにしています。','上限まで買うとは限りません。株数の上限に先に届き、金額の枠が残ったまま終わることもあります。'],
+  read:d=>{const newest=d.plans.reduce((m,p)=>p.asof>m?p.asof:m,'').slice(0,7),[y,m]=newest.split('-').map(Number),R={};for(const r of d.retired)R[r.code]=r;
+   const rows=d.plans.map(p=>({...p,retired:R[p.code]})),have=new Set(rows.map(r=>r.code));
+   return{rows:[...rows,...d.retired.filter(r=>!have.has(r.code)).map(r=>({...r,gone:true,retired:r}))],month:m>1?`${y}-${String(m-1).padStart(2,'0')}`:`${y-1}-12`}},
+  first:p=>['going','zero'].includes(state(p)),firstText:'枠が残っている',
+  stats:[['買い付けが進行中',p=>state(p)==='going','cyan'],['まだ0円',p=>state(p)==='zero','cyan'],['買い終えた',p=>state(p)==='done','amber'],['残して終わった',p=>state(p)==='over','cyan'],['1年以内に消却',p=>p.retired,'cyan']],
+  sort:[['残り枠の大きい順',p=>state(p)==='done'?-1:unspent(p)??-2],['消化率の高い順',p=>used(p)??-1],['直近の月に買った額の順',recent],['期間の終わりが近い順',p=>p.to&&p.to>=today()?-Date.parse(p.to):-9e15]],row:quota,
+  out:p=>({証券コード:p.code,会社:p.company,状態:LABEL[state(p)],'残っている金額（円）':p.gone?null:YEN(unspent(p)),'上限の金額（円）':YEN(p.max?.[1]),'買った金額の合計（円）':YEN(p.total?.[1]),'消化率（％）':p.gone?null:PCT(used(p)),'直近の月に買った金額（円）':YEN(p.month?.[1]),枠の始まり:p.from,枠の終わり:p.to,時点:p.gone?null:p.asof,'消却した株数（株）':STOCK(p.retired?.shares),消却の報告:p.retired?.asof})},
+ x:{file:'cross.json',title:'動きの重なり',list:'重なった会社',unit:'社',
+  notes:['直近の約2か月に、大株主の比率の上昇・自社株買い・増益のうち、2つ以上があった会社です。並べているのは事実だけで、互いに関係があるかは分かりません。','会社が自社の株を消却すると、株を買い足していない株主の比率も上がります。'],
+  read:d=>d,first:r=>total(r)>1,firstText:'2つ以上が重なった',
+  stats:[['3つとも',has(0,1,2),'cyan'],['大株主と自社株',has(0,1),'cyan'],['大株主と増益',has(0,2),'cyan'],['自社株と増益',has(1,2),'cyan']],
+  sort:[['重なりの多い順',r=>total(r)*1e3+climb(r)],['大株主の増えた幅の順',climb],['買った額の順',r=>r.buy?r.buy.yen:-1],['純利益の伸びの順',r=>r.gain?r.gain.profit[1]>0?r.gain.profit[0]/r.gain.profit[1]:1e6:-1]],row:overlap,
+  out:r=>{const[up,buy,gain]=signals(r,looks.x.off);return{証券コード:r.code,会社:r.company,大株主:up.map(u=>`${u.name} ${u.from==null?'':pct(u.from)+'→'}${pct(u.ratio)}（${u.on}）`).join('、'),'買った金額（円）':YEN(buy?.yen),買った月:buy?.months.join('、'),'純利益（円）':YEN(gain?.profit[0]),'前の年の純利益（円）':YEN(gain?.profit[1]),決算の提出日:gain?.at}}}};
+// 会社1つ分の行。行は開かず、会社名から会社のページへ行く
+function line(r,note){const box=el('article','item'),face=el('div','face'),n=el('div','name'),a=el('a','who',r.company||r.code),m=el('span','');a.href='#c/'+r.code;m.append(el('b','',r.code));n.append(star(r.code,r.company),a,m);face.append(n);box.append(face);return[box,face]}
+function quota(p){
+ const [box,face]=line(p),s=state(p),u=used(p),rest=unspent(p),chip=['gone','none'].includes(s)?'':LABEL[s];
+ if(chip){const c=el('span',s==='done'?'flag':'kind',chip);face.append(c)}
+ if(p.retired)face.append(el('span','flag cool',`${stock(p.retired.shares)}を消却（${p.retired.asof.slice(0,4)}年${+p.retired.asof.slice(5,7)}月）`));
+ if(s==='gone')return box;
+ if(s==='done'){const by=p.max&&p.total&&p.total[1]/p.max[1]*100<FULL;face.append(el('p','big none',by?'株数の上限まで買いました':'上限まで買いました'))}
+ else if(rest!=null){const b=big(yen(rest));b.append(' ',el('small','',s==='over'?'を残して終わった':'残っている枠'));face.append(b)}
+ else face.append(el('p','big none','残りの金額は読み取れませんでした'));
+ if(u!=null){const w=el('div','gauge-line'),m=meter(u);if(s==='done')m.style.setProperty('--k','var(--amber)');w.append(m,el('b','',u.toFixed(1)+'%'));face.append(w)}
+ if(p.max&&p.total)face.append(el('p','sub',`上限${yen(p.max[1])}のうち${yen(p.total[1])}を取得`));
+ face.append(el('p','sub',[p.month?`${+p.asof.slice(5,7)}月に買った額 ${yen(p.month[1])}`:'',p.to?`期間は${date(p.to)}まで`:`期間は${date(p.from)}から`,p.asof.slice(0,7)<sheets.b.month?`${date(p.asof)}の時点`:''].filter(Boolean).join('、')));
+ if(p.check)face.append(el('p','sub','書類の中の数字どうしが合わない所があります。書類で確かめてください。'));
+ return box}
+function overlap(r){
+ const [box,face]=line(r),[up,buy,gain]=signals(r,looks.x.off),t=el('table','facts'),add=(h,...cells)=>{const tr=el('tr'),th=el('th','',h),td=el('td');th.scope='row';td.append(...cells);tr.append(th,td);t.append(tr)};
+ up.slice(0,4).forEach((u,k)=>{const d=el('div'),w=el('div');w.append(person(u.by,u.name));d.append(el('b','',u.from==null?pct(u.ratio):`${pct(u.from)} → ${pct(u.ratio)}`),' ',el('span',u.from==null?'':'up',u.from==null?'初めての報告':`▲ +${(u.ratio-u.from).toFixed(2)}`),' ',el('small','',`${+u.on.slice(5,7)}/${+u.on.slice(8,10)}時点${u.pro?'、証券・運用会社など':''}`));add(k?'':'大株主',w,d)});
+ if(up.length>4)add('',`ほか${up.length-4}人`);
+ if(buy)add('自社株買い',el('b','',yen(buy.yen)),' ',el('small','',`${buy.months.map(m=>+m.slice(5)+'月').join('と')}に買った額${buy.used?`、上限の${buy.used.toFixed(1)}%まで`:''}`));
+ if(gain)add('純利益',el('b','',yen(gain.profit[0])),' ',el('span','up',change(gain.profit)),' ',el('small','',`${gain.half?'期の前半':'1年間'}、${+gain.at.slice(5,7)}/${+gain.at.slice(8,10)}に提出`));
+ face.append(t);return box}
+function board(){
+ const B=BOARDS[inv],S=sheets[inv],v=looks[inv]??={show:null,sort:0,n:FIRST,off:true},side=el('div','side'),[card,head]=panel('card',B.title),[docs,top,list]=panel('docs',B.list),q=plain($('q').value);
+ let hits=[];document.title=B.title+'｜開示レーダー';card.querySelector('h2').tabIndex=-1;
+ if(S?.rows){
+  const all=S.rows.filter(r=>!q||plain((r.company||'')+r.code).includes(q));
+  B.stats.forEach(([label,f,color],k)=>{const n=all.filter(f).length,b=el('button','stat');b.type='button';b.disabled=!n;b.style.setProperty('--k',`var(--${color})`);b.setAttribute('aria-pressed',v.show===k);b.append(el('span','',label),seg(all.length?n/all.length*100:0),el('b','',n));b.setAttribute('aria-label',`${label}だけを表示、${n}${B.unit}`);
+   b.onclick=()=>{v.show=v.show===k?null:k;v.n=FIRST;investor();$('firm').querySelectorAll('.card .stat')[k].focus({preventScroll:true})};head.append(b)});
+  if(inv==='x'){const b=el('button','link hex',v.off?'証券会社・運用会社などを外している':'証券会社・運用会社なども含めている');b.type='button';b.id='pro';b.setAttribute('aria-pressed',v.off);b.onclick=()=>{v.off=!v.off;v.n=FIRST;investor();$('pro').focus({preventScroll:true})};head.append(b,el('p','note','証券会社・運用会社・銀行などは、客の注文や株の貸し借りでも比率が動きます。経営に働きかけない売買のための様式を主に使う会社と、名前に「証券」「銀行」などが入る会社を、まとめて外しています。'))}
+  const hit=all.filter(v.show==null?B.first:B.stats[v.show][1]),by=B.sort[v.sort][1];hit.sort((a,b)=>by(b)-by(a));hits=hit;
+  top.append(el('p','',`${q?`「${$('q').value.trim()}」で、`:''}${v.show==null?B.firstText:'「'+B.stats[v.show][0]+'」の'}${hit.length}${B.unit}`),sorter(B.sort,v.sort,n=>v.sort=n));
+  hit.slice(0,v.n).forEach(r=>list.append(B.row(r)));
+  if(!hit.length)list.append(el('p','empty',q?'この言葉に合う会社はありませんでした。':'合う会社はありませんでした。'));further(list,hit.length-v.n,()=>v.n+=STEP)
+ }else list.append(el('p','empty',S?.state==='error'?'一覧を読み込めませんでした。少し待ってから開き直してください。':'読み込んでいます…'));
+ for(const n of B.notes)head.append(el('p','note',n));
+ if(hits.length)head.append(takeout(B.title,()=>({title:B.title,notes:[...B.notes,`範囲: ${v.show==null?B.firstText:B.stats[v.show][0]}会社${q?`、「${$('q').value.trim()}」に合うもの`:''}、${B.sort[v.sort][0]}`],groups:[{title:B.list,rows:hits.map(B.out)}]})));
  side.append(card);$('firm').replaceChildren(goback(),side,docs)}
 // 検索欄に入力すると、直近の書類に出てこない会社と投資家も、ページへの入口として出す
 function suggest(){
@@ -669,15 +772,15 @@ function point(){
  if(!want||!firm)return;const at=file().findIndex(i=>i.id===want);
  if(at>=0){opened.add(want);only=null;shown.firm=Math.max(shown.firm||FIRST*2,at+1);company();const r=$('firm').querySelector(`[aria-controls="f-${want}"]`);r.closest('.item').scrollIntoView({block:'center'});r.focus({preventScroll:true})}
  if(past.code===firm&&past.state!=='load')want=null} // 履歴を読むと描き直すので、読み終えるまでは覚えておく
-const PAGE=/^#(?:c\/([0-9A-Z]{4})(?:\/([0-9A-Z]+))?|(i)(?:\/(E\d{5}))?)$/,TITLE=document.title,spots={};
+const PAGE=/^#(?:c\/([0-9A-Z]{4})(?:\/([0-9A-Z]+))?|(i)(?:\/(E\d{5}))?|([bx]))$/,TITLE=document.title,spots={};
 function route(again){
- const m=location.hash.match(PAGE)||[],was=firm||inv,now=m[1]||(m[3]?m[4]||'all':null);firm=m[1]||null;inv=m[3]?now:null;want=m[2]||null;$('feeds').close();if(now===was){if(data&&firm)point();return}
+ const m=location.hash.match(PAGE)||[],was=firm||inv,now=m[1]||(m[3]?m[4]||'all':m[5]||null);firm=m[1]||null;inv=m[3]||m[5]?now:null;want=m[2]||null;$('feeds').close();if(now===was){if(data&&firm)point();return}
  if(was)spots[was]=scrollY;else if(now)left=scrollY;only=null;delete shown.firm;delete shown.trend;
  document.body.classList.toggle('at-firm',!!now);
  if(now){if(data){if(firm){company();recall()}else{investor();study()}rise([...$('firm').children].slice(1));grow($('firm'),60)}scrollTo(0,again&&spots[now]||0);$('firm').querySelector('h2')?.focus({preventScroll:true});if(data&&firm)point()}
  else{$('firm').replaceChildren();document.title=TITLE;if(data)draw();if(CATS.some(c=>'#'+c[0]===location.hash))tab(location.hash.slice(1));scrollTo(0,left)}}
 // サイトの中で移ってきた画面には印を付け、「戻る」で1つ前へ戻れるようにする(inside: list=一覧から、page=ほかのページから)
-addEventListener('hashchange',()=>{const m=location.hash.match(PAGE),again=!!history.state,was=firm||inv;if(m&&!again&&(m[1]||m[4]||'all')!==was)history.replaceState({inside:was?'page':'list'},'');route(again)});
+addEventListener('hashchange',()=>{const m=location.hash.match(PAGE),again=!!history.state,was=firm||inv;if(m&&!again&&(m[1]||m[4]||m[5]||'all')!==was)history.replaceState({inside:was?'page':'list'},'');route(again)});
 // 棒は0から伸ばす
 function grow(box,wait){if(calm.matches)return;box.classList.add('pre');void box.offsetWidth;setTimeout(()=>box.classList.remove('pre'),wait)}
 function tab(c,move){for(const[k]of CATS){$(k).classList.toggle('on',k===c);$('tab-'+k).setAttribute('aria-pressed',k===c)}if(move&&data){rise([...$(c+'-list').children]);grow($(c+'-list'),60)}}
@@ -821,7 +924,7 @@ async function load(){
   notice(data.errors.length?`一部の情報を取得できませんでした（${data.errors.length}か所）。表示されていない書類があるかもしれません。`:'');kinds();status();gauges();core();draw();liked();if(firm){recall();point()}if(inv){investor();study()}
   if(first){rise([...document.querySelectorAll('main>section')]);first=false}
  }catch(e){notice('データを読み込めませんでした。少し待ってから開き直してください。');status();if(!data)$('stamp').textContent='最終取得 不明'}}
-$('q').addEventListener('input',()=>{directory();if(inv==='all'){investor();return}if(firm||inv){left=0;leave()}shown={};draw()});
+$('q').addEventListener('input',()=>{directory();if(inv==='all'||BOARDS[inv]){investor();return}if(firm||inv){left=0;leave()}shown={};draw()});
 const hint=()=>$('q').placeholder=phone.matches?'会社・株主名':'会社名・コード・株主名で探す';hint();phone.addEventListener('change',hint);
 liked();route();load();setInterval(()=>{load();if(data)status()},6e5);
 </script>

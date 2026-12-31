@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from disclosure import archive, edinet, feeds, history, holders
+from disclosure import archive, cross, edinet, feeds, history, holders, quota
 from disclosure import statefile
 
 JST = timezone(timedelta(hours=9))
@@ -161,7 +161,7 @@ def main():
     statefile.save_json(STATUS_FILE, {"ok_at": result.get("ok_at")})
     saved = archive.save(result["items"], result["done"])
     lines = {code: history.trends(rows) for code, rows in collected[0].items()}
-    print(f"[radar] 蓄積: {saved}日分を保存、会社別の履歴: {history.build(result['items'], collected=collected, lines=lines)}社分を更新、投資家別: {holders.build(*collected, lines)}個を更新、"
+    print(f"[radar] 蓄積: {saved}日分を保存、会社別の履歴: {history.build(result['items'], collected=collected, lines=lines)}社分を更新、投資家別: {holders.build(*collected, lines)}個を更新、残り枠: {quota.build(collected[0])}件、重なり: {cross.build(collected[0], lines)}社、"
           f"RSS: {feeds.build(result['items'], collected[0])}本を更新")
     for e in result["errors"]:
         print(f"::warning::{e}")
