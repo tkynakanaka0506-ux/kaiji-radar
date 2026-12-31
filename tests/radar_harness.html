@@ -136,6 +136,8 @@ async function boards(width,ok,sound){
 async function usage(width,ok){
  const sent=[];let p=await open(width);await until(()=>p.$('.item'),'計測の一覧');p.w.navigator.sendBeacon=(to,what)=>{sent.push(to+' '+what);return true};p.w.navigator.clipboard.writeText=async()=>{};
  const take=()=>sent.splice(0).join();
+ p.w.location.hash='#b';await until(()=>p.$('.docs .item'),'触る前の残り枠');ok(!sent.length,'計測: 画面に触れるまでは送らない');Object.defineProperty(p.w.navigator,'webdriver',{get:()=>false});p.w.localStorage.removeItem('radar.seen');
+ p.w.dispatchEvent(new p.w.Event('pointerdown'));ok(take()==='hit top b new from-none','計測: 触れたら、ためた分をまとめて送る');p.$('.back button').click();await until(()=>seen(p.$('main .item')),'計測の一覧へ戻る');
  p.w.location.hash='#b';await until(()=>p.$('.docs .item'),'計測の残り枠');ok(take()==='hit b','計測: 残り枠を1回だけ数える');p.$('.takeout .link').click();await until(()=>sent.length,'計測のコピー');ok(take()==='hit copy','計測: コピー');
  p.w.location.hash='#c/1001';await until(()=>p.d.title.includes('第一'),'計測の会社');await sleep(80);ok(take()==='hit c/1001','計測: 会社');p.w.location.hash='#i/E20077';await until(()=>p.d.title.startsWith('Test Value'),'計測の投資家');ok(take()==='hit i/E20077','計測: 投資家');
  p.$('.star')?.click();const star=take();ok(star===''||star==='hit fav','計測: お気に入り '+star);
