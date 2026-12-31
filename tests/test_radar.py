@@ -1027,6 +1027,8 @@ class HoldersTest(unittest.TestCase):
         page = (ROOT / "radar/guide.html").read_text(encoding="utf-8")
         for code in re.findall(r"\./#c/(\w{4})", page):
             self.assertTrue((ROOT / f"radar/history/{code}.json").exists(), code)
+        for name in re.findall(r'<img src="([^"]+)"', page):
+            self.assertTrue((ROOT / "radar" / name).exists(), name)
         self.assertIn("売買をすすめたり、株価を予想したりするものではありません", page)
         self.assertIn("EDINET閲覧（提出）サイト（金融庁）の書類を加工して作成", page)
 
