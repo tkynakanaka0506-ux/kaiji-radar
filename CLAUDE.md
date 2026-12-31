@@ -50,7 +50,7 @@ radar/data.json, status.json, history/, holders/, buybacks.json, cross.json, rss
 .github/workflows/radar.yml  起動の判断(plan)→取得と公開(update)、停止の見張り(watch)。cron-job.orgが30分おきに起動し、必要なときだけ更新する。
                              scheduleは予備。これだけに頼らない(前のリポジトリでは予定の約2割しか動かなかった)
 wrangler.jsonc               Cloudflareで radar/ だけを公開する設定
-worker.js, radar/use.js      使われ方の計測。画面・ボタンの名前と回数だけを残す(個人・端末・IPは残さない)。結果は radar/stats.html。
+worker.js, radar/use.js      使われ方の計測。画面・ボタンの名前と回数だけを残す(個人・端末・IPは残さない)。結果は radar/stats.html(合言葉が要る。Cloudflareの Secret の STATS_KEY。ファイルに書かない)。
                              画面から数えるときは window.tally?.('名前') と書き、worker.js の NAMES と stats.html の表にも足す(テストが照合する)。
                              wrangler.jsonc の migrations は変えない(数えた回数が消える)
 disclosure/site.py           公開URL。RSSの登録先なので、広めたあとは変えない

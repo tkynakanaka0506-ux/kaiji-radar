@@ -11,7 +11,7 @@
 :root{--ink:#eef7ff;--dim:#a3b8cd;--line:rgba(92,190,235,.2);--cyan:#62d8ff;--sans:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;--num:Rajdhani,var(--sans);color-scheme:dark}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:#040912;color:var(--ink);font:16px/1.8 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .wrap{max-width:860px;margin:auto;padding:28px 20px 72px}a{color:inherit;text-underline-offset:5px}h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:48px 0 8px;padding-top:14px;border-top:1px solid var(--cyan)}p{margin:0}.note{font-size:14.5px;color:var(--dim)}
-select,button{height:46px;padding:0 16px;border:0;border-bottom:1px solid var(--cyan);background:#0c1c2b;color:var(--ink);font:500 16px var(--sans)}:focus-visible{outline:2px solid #fff;outline-offset:3px}.bar{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+[hidden]{display:none!important}select,button,input{height:46px;padding:0 16px;border:0;border-bottom:1px solid var(--cyan);background:#0c1c2b;color:var(--ink);font:500 16px var(--sans)}:focus-visible{outline:2px solid #fff;outline-offset:3px}.bar{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
 .big{display:flex;flex-wrap:wrap;gap:10px 44px;margin-top:12px}.big b{display:block;font:500 46px/1.15 var(--num)}
 dl{margin:0}.row{display:grid;grid-template-columns:minmax(0,15em) 1fr 4em;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}dt{font-weight:500}.row i{height:6px;background:var(--cyan);min-width:1px}dd{margin:0;text-align:right;font:600 20px var(--num)}
 @media(max-width:560px){.row{grid-template-columns:1fr 4em}.row i{grid-row:2;grid-column:1/3}}
@@ -19,8 +19,11 @@ dl{margin:0}.row{display:grid;grid-template-columns:minmax(0,15em) 1fr 4em;align
 </head>
 <body><div class="wrap">
 <h1>使われ方</h1>
-<p class="note">画面やボタンが使われた回数です。だれが使ったかは記録していません。</p>
-<div class="bar"><select id="span" aria-label="期間"><option value="1">今日</option><option value="7" selected>直近7日</option><option value="30">直近30日</option><option value="90">直近90日</option></select><button id="mute" type="button"></button></div>
+<p class="note">画面やボタンが使われた回数です。だれが使ったかは記録していません。回数を見られるのは運営者だけです。</p>
+<div class="bar"><button id="mute" type="button"></button></div>
+<form class="bar" id="gate" hidden><input id="key" type="password" autocomplete="current-password" aria-label="合言葉" placeholder="合言葉"><button>回数を見る</button></form>
+<div id="made" hidden><p class="note">合言葉がまだ決まっていません。下のボタンで作り、Cloudflareの管理画面に入れてください。</p><div class="bar"><button id="make" type="button">合言葉を作ってコピー</button></div><p class="note" id="fresh" role="status"></p></div>
+<div class="bar" id="tools" hidden><select id="span" aria-label="期間"><option value="1">今日</option><option value="7" selected>直近7日</option><option value="30">直近30日</option><option value="90">直近90日</option></select><button id="forget" type="button">この端末から合言葉を消す</button></div>
 <p class="note" id="state" role="status">読み込んでいます…</p>
 <main id="out"></main>
 </div>
@@ -46,6 +49,19 @@ async function draw(){
  $('state').textContent=(first?`${first} から数えています。`:'まだ1回も数えていません。')+(full?'回数が1日の上限に届いた日があり、その日は途中までの数です。':'')}
 const muted=()=>{try{return!!localStorage.getItem('radar.mute')}catch{return false}},label=()=>{$('mute').textContent=muted()?'この端末を数えていません（押すと数える）':'この端末を数えない'};
 $('mute').onclick=()=>{try{muted()?localStorage.removeItem('radar.mute'):localStorage.setItem('radar.mute','1')}catch{}label()};label();$('span').onchange=draw;
-fetch('stats.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{days=j.days;return draw()}).catch(()=>{$('state').textContent='回数を読み込めませんでした。0回という意味ではありません。時間をおいて開き直してください。'});
+const kept=v=>{try{return v===undefined?localStorage.getItem('radar.key')||'':v?localStorage.setItem('radar.key',v):localStorage.removeItem('radar.key')}catch{return''}};
+// 合言葉は見出し(ヘッダー)で送る。URLに付けると、履歴や共有で漏れる
+async function load(key,typed){
+ const say=t=>$('state').textContent=t,show=(...ids)=>{for(const id of['gate','made','tools'])$(id).hidden=!ids.includes(id)};
+ let r;try{r=await fetch('stats.json',{headers:{Authorization:'Bearer '+encodeURIComponent(key)}})}catch{}
+ if(r?.status===503){show('made');return say('')}
+ if(r?.status===401){kept('');show('gate');return say(typed?'合言葉が違います。':'')}
+ if(!r?.ok){show('gate');return say('回数を読み込めませんでした。0回という意味ではありません。時間をおいて開き直してください。')}
+ days=(await r.json()).days;kept(key);show('tools');return draw()}
+$('gate').onsubmit=e=>{e.preventDefault();load($('key').value.trim(),true)};
+$('forget').onclick=()=>{kept('');location.reload()};
+$('make').onclick=async()=>{const key=[...crypto.getRandomValues(new Uint8Array(24))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');kept(key);let ok=true;try{await navigator.clipboard.writeText(key)}catch{ok=false}
+ $('fresh').textContent=(ok?'コピーしました。':'この文字を写してください: '+key+' ')+'この端末は覚えたので、Cloudflareに入れたあとこのページを開き直すと回数が出ます。'};
+load(kept());
 </script>
 </body></html>

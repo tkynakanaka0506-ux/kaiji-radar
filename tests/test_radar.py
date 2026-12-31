@@ -857,17 +857,21 @@ class WatchTest(unittest.TestCase):
                 self.headers = {"Content-Type": kind}
 
         def fine(req, timeout=None):
+            if req.full_url.endswith(live.LOCKED):
+                raise live.urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
             return Page(req.full_url)
 
         def refuse_readers(req, timeout=None):
             if "Slackbot" in req.get_header("User-agent"):
                 raise live.urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
-            return Page(req.full_url)
+            return fine(req)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(live.check(fine), [])
             bad = live.check(refuse_readers)
         self.assertEqual(len(bad), 1)
         self.assertIn("HTTP 403", bad[0])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(live.check(lambda req, timeout=None: Page(req.full_url)), ["/stats.json が合言葉なしで読める"])
 
     def test_site_is_open_to_everyone(self):
         # 検索に出ない設定や「テスト公開」の表示が戻らないようにする。出典と注意書きは残す
@@ -941,7 +945,9 @@ class UsageTest(unittest.TestCase):
         self.assertEqual(config["assets"]["run_worker_first"], ["/hit", "/stats.json"])
         self.assertEqual(config["migrations"], [{"tag": "v1", "new_sqlite_classes": ["Counter"]}])  # 変えると、数えた回数が消える
         code = (ROOT / "worker.js").read_text(encoding="utf-8")
-        for word in ("CF-Connecting-IP", "User-Agent", "request.cf", "Cookie", "Referer"):
+        self.assertNotRegex(code, r"STATS_KEY\s*[:=]\s*[\"']")  # 合言葉を公開のファイルに書かない
+        self.assertNotIn("agent", code[code.index("return counter().fetch"):])  # 端末の種類は、自動巡回を外すのに見るだけで渡さない
+        for word in ("CF-Connecting-IP", "request.cf", "Cookie", "Referer"):
             self.assertNotIn(word, code)
 
     def test_every_counted_name_is_accepted_and_shown(self):
