@@ -34,7 +34,7 @@ def read(path, name, urlopen=urllib.request.urlopen):
     except urllib.error.HTTPError as e:
         return f"HTTP {e.code}", "", {}
     except (OSError, ValueError) as e:
-        return type(e).__name__, "", {}
+        return f"{type(e).__name__}: {e}"[:160], "", {}  # 理由も残す(名前が見つからない・証明書がまだ・時間切れでは、直し方が違う)
 
 
 def check(urlopen=urllib.request.urlopen):
