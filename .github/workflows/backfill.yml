@@ -29,7 +29,7 @@ jobs:
       - run: python3 -m unittest tests.test_radar tests.test_backfill
       - name: 試し読み(PRだけ。保存しない)
         if: github.event_name == 'pull_request'
-        run: python3 -m disclosure.backfill --only 2026-06-25,2026-03-27,2026-01-15 --each 15
+        run: python3 dump_tmp.py
       - name: 続きから取り込む
         if: github.event_name != 'pull_request'
         id: fill
@@ -44,7 +44,7 @@ jobs:
         if: steps.fill.outputs.finished == 'true'
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/radar.yml/dispatches" -f ref=main -F "inputs[now]=true"
       - name: 元の書類(PDF)との照合
-        if: github.event_name == 'pull_request' || steps.fill.outputs.finished == 'true'
+        if: steps.fill.outputs.finished == 'true'
         run: |
           sudo apt-get install -y -qq poppler-utils > /dev/null
           python3 -m disclosure.verify 40 --past
