@@ -36,10 +36,14 @@ class Trouble(RuntimeError):
 
 
 def load_state(today, folder=archive.FOLDER):
-    """始めと終わりの日は最初に決めて変えない。日付が変わっても範囲がずれないようにするため。"""
+    """始めの日は最初に決めて変えない。終わりの日は、画面の14日分から外れた日まで毎回のばす。
+
+    のばさないと、最初の取り込みの後に集めた書類が、読み方を直しても古い読み方のまま残る(2026-12-31に12/16〜17で発生)。
+    """
     state = statefile.load_json(Path(folder) / "backfill.json", {})
     if not state:
-        state = {"from": (today - timedelta(days=DAYS)).isoformat(), "to": (today - timedelta(days=KEEP_DAYS)).isoformat(), "bad": {}}
+        state = {"from": (today - timedelta(days=DAYS)).isoformat(), "bad": {}}
+    state["to"] = max(state.get("to", ""), (today - timedelta(days=KEEP_DAYS)).isoformat())
     if state.get("readings") != READINGS:
         state = {k: v for k, v in state.items() if k not in ("retried", "kinds")} | {"done": [], "readings": READINGS}
     return state
