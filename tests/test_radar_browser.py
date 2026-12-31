@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHROME = next((p for p in (shutil.which(n) for n in ("google-chrome", "chromium", "chrome")) if p), None) \
     or next((p for p in ("/opt/pw-browsers/chromium",) if os.path.isfile(p)), None)
 REQUIRED = os.environ.get("RADAR_BROWSER") == "1"
-WIDTHS = [[320, 375], [768, 1100], [1440, 1920]]
+WIDTHS = [[320, 375], [768, 1100], [1440, 1920], [1101, 1280]]  # 1101〜1439pxは題名とボタンが横に並ぶ、いちばん窮屈な幅
 
 
 def item(doc_id, code, company, cat="holders", at="2026-12-25 10:00", detail=None, **extra):
@@ -142,6 +142,9 @@ class ScreenTest(unittest.TestCase):
 
     def test_desktop(self):
         self.drive(WIDTHS[2])
+
+    def test_laptop(self):
+        self.drive(WIDTHS[3])
 
 
 if __name__ == "__main__":

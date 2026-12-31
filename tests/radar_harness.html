@@ -17,6 +17,7 @@ async function run(width){
   const ids=p.$$('[id]').map(e=>e.id);ok(new Set(ids).size===ids.length,`${where}: idが重ならない`);
   ok(!p.$('button button,button a,a button,a a'),`${where}: 押す部品が入れ子でない`);
   ok(p.$$('.row').every(e=>e.getAttribute('aria-controls')===null||p.d.getElementById(e.getAttribute('aria-controls'))),`${where}: 開く先がある`);
+  ok(p.$$('.ways a').filter(seen).every(a=>a.offsetHeight<44),`${where}: 上の入口の文字が途中で折れない`);
   const cut=p.$$('.hex').filter(e=>seen(e)&&!e.querySelector('select,input')&&!((e.id==='fav'&&width<720)||(e.id==='feed'&&width<1440))&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent);ok(!cut.length,`${where}: ボタンの文字がはみ出さない ${cut}`)};
  let p=await open(width);
  await until(()=>p.$('.item'),'一覧');sound(p,'一覧');

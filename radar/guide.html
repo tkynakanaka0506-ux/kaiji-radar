@@ -53,6 +53,10 @@ table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:15px 
 .rec ol{margin:12px 0 0;padding-left:1.4em}.rec li{padding:2px 0 2px 4px}.rec li::marker{font:600 18px var(--num);color:var(--cyan)}
 .use{display:grid;grid-template-columns:1fr 1fr;gap:38px 48px}.use p{color:#d3e4f3}
 .facts{margin:0;padding-left:1.2em}.facts li{padding:5px 0}.facts li::marker{color:var(--cyan)}
+/* 3つの特徴。上が本物の画面、下が説明。3つの高さは行ごとにそろえる */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto;gap:22px 34px}.feat article{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+.feat img{display:block;width:100%;height:auto;align-self:end}.feat p{color:#d3e4f3}
+.feat pre{margin:0;align-self:end;font:15px/2 var(--sans);white-space:pre-wrap;color:var(--hot)}
 .go{display:flex;flex-wrap:wrap;gap:14px;margin-top:56px}
 .hex{--d:25px;--w:3.4px;position:relative;isolation:isolate;display:grid;place-items:center;height:50px;padding:0 44px;font-weight:700;text-decoration:none}
 .hex::before,.hex::after{content:"";position:absolute;inset:0;z-index:-1}
@@ -61,7 +65,7 @@ table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:15px 
 .hex:hover::before{filter:brightness(1.6)}
 @media(max-width:719px){.wrap{padding:18px 18px 56px}h1{margin-top:38px}.intro{font-size:16px}h2{margin-top:64px}
  .flow{grid-template-columns:1fr;gap:26px;margin:32px 0 0 3px;border-top:0;border-left:1px solid var(--cyan)}.flow li{padding:0 0 0 22px}.flow li::before{top:8px;left:-4px}
- .rec,.use{grid-template-columns:1fr}.rec{padding:28px 0}thead{display:none}tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}td,th{display:block;width:auto;padding:2px 0;border:0}.go .hex{width:100%}}
+ .rec,.use,.feat{grid-template-columns:1fr}.feat{grid-template-rows:none;gap:52px}.feat article{grid-row:auto;grid-template-rows:none;gap:16px}.rec{padding:28px 0}thead{display:none}tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}td,th{display:block;width:auto;padding:2px 0;border:0}.go .hex{width:100%}}
 </style>
 </head>
 <body>
@@ -76,6 +80,18 @@ table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:15px 
  <li><time datetime="2026-12-07">12月7日に提出</time><strong>自社株買い</strong><span class="fig">27<small>%</small></span><p>上限20億円のうち、最初の月に5.5億円分を買い付け。</p></li>
 </ol>
 <p class="note">3つが続いたという事実だけを並べています。互いに関係があるか、このあと株価がどうなるかは、書類からは分かりません。</p>
+
+<h2>開示レーダーの3つの特徴</h2>
+<div class="feat">
+<article><img src="shot-quota.webp" width="724" height="436" loading="lazy" alt="トヨタ自動車の自社株買い。残っている枠は9,700億円、上限1.3兆円の25.4%を取得済み"><div><h3><a href="./#b">自社株買いの残り枠</a></h3><p>会社が「ここまで買う」と決めた上限から、買い終えた分を引いて、残りの大きい順に並べます。</p></div></article>
+<article><img src="shot-cross.webp" width="724" height="545" loading="lazy" alt="SMCの例。大株主の比率、自社株買いの金額、純利益の増減が1か所に並んでいる"><div><h3><a href="./#x">動きの重なり</a></h3><p>大株主の買い増し、自社株買い、増益。別々の書類に出る3つの動きが、直近の約2か月で重なった会社を一覧にします。</p></div></article>
+<article><pre># トヨタ自動車株式会社（7203）の開示書類
+## 大株主の動き（3件）
+## 自社株買い（11件）
+## 重要な出来事（6件）
+## 決算の数字（2件）</pre><div><h3>AIに渡せる書き出し</h3><p>会社ごとの書類を、金額や日付、原文へのリンクまで表にまとめてコピーできます。ChatGPTやClaudeに貼れば、そのまま質問できます。</p></div></article>
+</div>
+<p class="note">どれも無料で、会員登録はいりません。画面は2026年12月31日のものです。</p>
 
 <h2>4つの書類から分かること</h2>
 <table><thead><tr><th>書類</th><th>分かること</th></tr></thead><tbody>
