@@ -5,12 +5,14 @@
 書いてある言葉と数字だけを使う。読み取れないときはNoneのままにし、推測で埋めない。
 書き方の種類は、2026年12月の実際の書類(自社株買い56件・出来事157件)で確かめた。
 """
+import html
 import re
 import unicodedata
 
 
 def clean(text):
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text)).strip() if text else None
+    # 「グリーンエナジー&amp;カンパニー」のように、記号がHTMLの書き方のまま入っている書類がある
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", html.unescape(text))).strip() if text else None
 
 
 def cut(text, limit):
@@ -20,6 +22,47 @@ def cut(text, limit):
     head = text[:limit]
     at = head.rfind("、")
     return (head[:at] if at >= limit * .6 else head.rstrip("、 ")) + "…"
+
+
+OPEN, CLOSE = "(「『<〈[", ")」』>〉]"
+
+
+def sentence(text):
+    """最初の1文。「(米国を除く。)」のような、かっこの中の「。」では切らない。"""
+    depth = 0
+    for n, c in enumerate(text):
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth = max(0, depth - 1)
+        elif c == "。" and not depth:
+            return text[:n]
+    return text
+
+
+def whole(text):
+    """かっこの組が合っているか。合わない文は、書類の途中から切り出している。"""
+    waiting = []
+    for c in text:
+        if c in OPEN:
+            waiting.append(CLOSE[OPEN.index(c)])
+        elif c in CLOSE and (not waiting or waiting.pop() != c):
+            return False
+    return not waiting
+
+
+def trim(text, limit):
+    """cutと同じ。ただし、かっこの途中で切れるときは、そのかっこの前で切る。"""
+    short = cut(text, limit)
+    if not short or short == text or whole(short):
+        return short
+    depth, at = 0, None
+    for n, c in enumerate(short):
+        if c in OPEN:
+            at, depth = (n if not depth else at), depth + 1
+        elif c in CLOSE:
+            depth -= 1
+    return short[:at].rstrip("、 ") + "…" if depth > 0 and at >= 12 else short
 
 
 def blocks(rows):
@@ -177,31 +220,34 @@ def read_event(rows):
     if re.match(r".{0,20}子会社の?取得", body):
         kind = "会社の買収"  # 買収とその資金の借り入れなどを、1つの書類で報告している
     writer = SUMMARIES.get(kind)
-    text = (writer(body, reason) if writer else None) or shorten(reason)
+    text = writer(body, reason) if writer else None
+    if not text or not whole(text):  # かっこの組が合わないものは、名前や題名の途中を拾っている
+        text = shorten(reason)
     flag = "否決された議案あり" if kind == "総会の結果" and re.search(r"(?<!又は)(?<!または)(?<![・、/])否決", body + (reason or "")) else None
-    return {"kind": kind or "その他", "text": cut(text, 140), "flag": flag}
+    return {"kind": kind or "その他", "text": trim(text, 140), "flag": flag}
 
 
 def shorten(text, limit=130):
     """決まり文句(根拠の法律・略称の説明・開催日など)を除き、最初の文を短くする。"""
     if not text:
         return None
-    text = re.sub(r"\((?:以下|注)[^()]*(?:\([^()]*\)[^()]*)*\)", "", text)
+    text = re.sub(r"\((?:以下|注|平成|昭和|令和|会社法第)[^()]*(?:\([^()]*\)[^()]*)*\)", "", text)
+    text = re.sub(r"。\)", ")", re.sub(r"[。、]\s*以下[^()]*\)", ")", text))
     text = re.sub(r"[。、]?\s*以下、?(?:総称して)?「[^」]*」と(?:いいます|いう|総称します|総称する)。?", "", text)
-    text = re.sub(r"「?金融商品取引法」?第.*?(?:もの|こと|次第)で(?:あります|す)。?", "", text)
+    text = re.sub(r"「?金融商品取引法」?第.*?(?:もの|こと|次第)で(?:あります|す)。?", "。", text)
     text = re.sub(DATE + r"(?:付|開催)?の?(?:臨時|定例)?(?:当社)?(?:の)?取締役会(?:決議)?(?:において|に(?:て|おきまして))、?", "", text)
     text = re.sub(r"(?:当社|弊社)(?:は|が)、?\s*", "", text, count=1)
-    text = re.sub(r"(?:いた|致)しま", "しま", text)
-    text = re.sub(r"(?:について|ことを|旨を?)?決議しました(?:ので|ため|ことに伴い)?、?\s*$", "を決議しました。", text)
+    text = sentence(re.sub(r"(?:いた|致)しま", "しま", text).lstrip("。、 "))
+    text = re.sub(r"(?:について|ことを|旨を?|を)?決議しました(?:ので|ため|ことに伴い)?、?\s*$", "を決議しました。", text)
     text = re.sub(r"(?:ました|であります|ます)?(?:ので|ため)、?\s*$", lambda m: "ました。" if "ました" in m[0] else "。", text)
     text = re.sub(r"(?<=[るうくすつぬぶむ])を決議し", "ことを決議し", re.sub(r"ことを決議", "を決議", text))
     text = re.sub(r"^[\d\s.()]+(?=[^\d年月])", "", text).strip("、 。")
-    first = re.sub(r"\(\s*\)|^本日、|^当社の、?", "", text.split("。")[0]).lstrip("、 ")
+    first = re.sub(r"\(\s*\)|^本日、|^当社の、?", "", sentence(text)).lstrip("、 ")
     # 「〜するため、」のような前置きは、後ろに本題が残るときだけ省く
     rest = re.sub(r"^.{12,}?(?:ため|ことから|目的として|目的に|一環として)、", "", first)
     first = re.sub(r"当社(?:が|の|は、?)", "", rest if len(rest) >= 14 else first)
     first = re.sub(r"(?:見込み)であります$", "見込み", re.sub(r"(?:こと)となりました$", "ことになった", first))
-    return cut(first, limit) if len(first) >= 8 else None
+    return trim(first, limit) if len(first) >= 8 and whole(first) else None
 
 
 def alias(name, limit=30):
@@ -210,32 +256,49 @@ def alias(name, limit=30):
 
 
 def _name(text, label):
-    """「商号 : ○○」「② 名称 ○○」のような欄の中身。見出しの「商号、本店の…」は飛ばす。"""
-    m = re.search(label + r"(?!、|及び|又は|,)\s*:?\s*(.{2,80}?)\s*\d?\s*(?:\(?\d\)|本店|本社|住所|所在地|代表者|資本|$)", text)
+    """「商号 : ○○」「② 名称 ○○」のような欄の中身。見出しの「商号、本店の…」や、文の中の「商号を…に変更」は飛ばす。"""
+    m = re.search(label + r"(?!、|及び|又は|,|変更|[をにのは]|\s*\d\s*" + label + r")\s*:?\s*(.{2,80}?)\s*\d?\s*(?:\(?\d\)|本店|本社|住所|所在地|代表者|資本|$)", text)
     return alias(m[1].strip(" :、")) if m else None
 
 
 def _meeting(body, reason):
+    # 後ろに続く賛成・反対の表にも同じ題名が並ぶので、決議事項の内容だけを見る
+    part = re.split(r"(?:議案|決議事項)に対する賛成", body)[0]
     titles = []
-    for m in re.finditer(r"第\s*\d+\s*号議案\s*:?\s*(.{2,60}?)の件", body):
-        title = re.sub(r"\([^)]*\)|\(.*$", "", m[1]).strip(" 「")
-        if title and title not in titles:
+    # 題名の中に次の「第○号議案」は入らない(「<会社提案(第1号議案から第4号議案まで)>第1号議案 …」の見出しを拾わない)
+    for m in re.finditer(r"第\s*\d+\s*号議案\s*:?\s*((?:(?!号議案).){2,60}?)の件", part if "号議案" in part else body):
+        title = re.sub(r"\([^)]*\)|\(.*$", "", m[1]).strip(" 「、")
+        if title and whole(title) and title not in titles:
             titles.append(title)
     return "、".join(titles[:3]) + (f" ほか{len(titles) - 3}件" if len(titles) > 3 else "") if titles else None
 
 
+NUMBERED = r"(?:[1-9](?:\.\s*|\s+)|[イロ]\s+)?"  # 名前の前に付く番号「1 ○○株式会社」
+
+
+def _names(text, owners):
+    """区切りなしで続く名前を、後ろの表に1人ずつ書かれた名前と突き合わせて分ける。全部は合わないときは、そのまま。"""
+    rest, found = text.replace(" ", ""), []
+    while rest:
+        name = next((o for o in sorted(owners, key=len, reverse=True) if rest.startswith(o.replace(" ", ""))), None)
+        if not name:
+            return text
+        found.append(name)
+        rest = rest[len(name.replace(" ", "")):]
+    return "、".join(found)
+
+
 def _major(body, reason):
     parts = []
-    owners = [n.strip() for n in re.findall(r"(?:割合|%|\)|なるもの|なる者)\s*([^%]{2,60}?)\s*所有議決権の数", body)
+    plain = re.sub(r"\((?:新たに)?(?:主要株主|親会社)[^()]*\)", " ", body)
+    owners = [n.strip(" ()") for n in re.findall(r"(?:割合|%|\)|[-―]|なるもの|なる者)\s*(\(?[^%()―]{2,60}?\)?)\s*(?:所有)?議決権の数", plain)
               if "当該" not in n and "異動" not in n]
+    owners += [re.sub(r"^[1-9][\s.]*", "", n) for n in owners]
     for label, end in ((r"主要株主となる(?:もの|者)", "が主要株主になった"), (r"主要株主でなくなる(?:もの|者)", "が主要株主でなくなった")):
-        m = re.search(label + r"\)?\s*:?\s*(?:1\.?\s*)?(?:名称|氏名)?\s*:?\s*(.{2,70}?)\s*(?:\(2\)|主要株主|2?\s*\(?所在地|$)", body)
+        m = re.search(label + r"\s*\)?\s*:?\s*" + NUMBERED + r"(?:名称|氏名)?\s*:?\s*(.{2,70}?)\s*"
+                      r"(?:\(2\)|\((?:新たに)?主要株主|主要株主|(?:\(?[2-9イ]\)?\.?)?\s*当該異動|2?\s*\(?所在地|$)", body)
         if m:
-            name = m[1].strip()
-            # 複数の人の名前が区切りなしで続くことがある。後ろの表の名前と突き合わせて分ける
-            if len(owners) > 1 and "".join(owners).replace(" ", "") == name.replace(" ", ""):
-                name = "、".join(owners)
-            parts.append(cut(alias(name), 60) + end)
+            parts.append(trim(alias(_names(m[1].strip(), owners)), 60) + end)
     rates = re.findall(r"異動前.{0,60}?(\d{1,3}\.\d+)\s*%.{0,12}?異動後.{0,60}?(\d{1,3}\.\d+)\s*%", body)
     if len(parts) == 1 and len(rates) == 1:
         parts[0] += f"({rates[0][0]}%→{rates[0][1]}%)"
@@ -343,7 +406,7 @@ def _impact(body, reason):
         money = {k: v for k, v in money.items() if not re.fullmatch(r"(?:特別|営業外)(?:利益|損失)", k)} or money
     if money:
         lines = "、".join(f"{k} {v}" for k, v in list(money.items())[:3]) + ("など" if len(money) > 3 else "")
-        text = lines + (f"。{text}" if text and len(text) <= 70 else "")  # 途中で切れる長い説明は付けない
+        text = lines + (f"。{text}" if text and len(text) <= 70 and not text.endswith("…") else "")  # 途中で切れる長い説明は付けない
     if text and same:
         text += "(連結の業績には影響なし)"
     return text

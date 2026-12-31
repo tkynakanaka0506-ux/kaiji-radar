@@ -50,7 +50,7 @@ def check(item, text):
                 out.append((name, found[-1:] not in ([], ["-"]) and float(found[-1]) == d[name], f"{d[name]} / PDF {found[-4:]}"))
             elif found and found[-1] != "-":
                 out.append((name, False, f"読めていない / PDF {found[-4:]}"))
-        out.append(("company", re.sub(r"\s", "", item["company"] or "?") in text and (item["code"] or "?") in text, item["company"]))
+        out.append(("company", re.sub(r"\s", "", item["company"] or "?") in text and (item.get("wrote") or item["code"] or "?") in text, item["company"]))
     elif item["cat"] == edinet.BUYBACKS:
         numbers = [("issued", d.get("issued")), ("own", d.get("own"))]
         for n, p in enumerate(d.get("plans") or []):

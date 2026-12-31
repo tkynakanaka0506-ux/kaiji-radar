@@ -8,7 +8,7 @@ import collections
 import json
 import os
 
-from disclosure import edinet
+from disclosure import edinet, extract
 from disclosure.build import DATA_FILE
 
 FIELDS = {"holders": ["ratio", "before", "purpose"], "events": ["kind", "text"],
@@ -25,6 +25,8 @@ def main():
         print(collections.Counter(i["title"][:14] for i in rows).most_common(5))
         for i in (ok or rows)[:6]:
             print(json.dumps({k: i[k] for k in ("id", "company", "code", "title", "filer", "detail")}, ensure_ascii=False)[:420])
+        broken = [i["id"] for i in ok if not all(extract.whole(i.get(k) or "") for k in ("company", "filer")) or not extract.whole(i["detail"].get("text") or "")]
+        print("かっこの組が合わない:", len(broken), broken[:5])
         poor = [i for i in ok if any(f not in i["detail"] for f in fields)][:3]
         for i in poor or ([i for i in rows if i["state"] == "none"][:1] if not ok else []):
             print("-- 読めない項目がある書類:", i["id"], i["title"], [f for f in fields if f not in i["detail"]])

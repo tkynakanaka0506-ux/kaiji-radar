@@ -522,6 +522,42 @@ class EventReadingTest(unittest.TestCase):
         self.assertEqual(edinet.read_results(rows)["sales"], [28292933000, 20000000000])
 
 
+    def test_meeting_heading_is_not_part_of_the_title(self):
+        # 実際の書き方(6094・6080・2531など)。会社提案・株主提案の見出しの「第1号議案から…」から拾い始めていた
+        for head in ("<会社提案(第1号議案から第2号議案まで)>", "〈会社提案(第1号議案、第2号議案)〉", "<会社提案(第1号議案および第2号議案)>"):
+            got = self.read("ResolutionOfShareholdersMeeting", f"(2)決議事項の内容{head}第1号議案 剰余金の処分の件 配当 第2号議案 取締役6名選任の件 "
+                            "<株主提案(第3号議案)>第3号議案 定款一部変更の件 変更 (3)決議事項に対する賛成、反対及び棄権の意思の表示に係る議決権の数 "
+                            "第1号議案1 剰余金の処分の件 211,925 第2号議案 否決")
+            self.assertEqual(got["text"], "剰余金の処分、取締役6名選任、定款一部変更", head)
+            self.assertEqual(got["flag"], "否決された議案あり")
+
+    def test_shareholder_names_do_not_keep_the_next_heading(self):
+        # 3920・6062など。次の見出し「(主要株主でなくなるもの)」のかっこと、名前の前の番号を拾っていた
+        body = ("(1)当該異動に係る主要株主の氏名又は名称 (新たに主要株主となるもの)1 甲・乙ホールディングス株式会社(主要株主でなくなるもの)2 加藤 太郎株式会社丙 "
+                "(2)当該異動の前後における当該主要株主の所有議決権の数及びその総株主等の議決権に対する割合1 甲・乙ホールディングス株式会社 所有議決権の数総株主等の議決権に対する割合"
+                "異動前-個-%異動後41,470個74.62% 2 加藤 太郎 所有議決権の数総株主等の議決権に対する割合異動前20,642個37.14%異動後-個-% "
+                "株式会社丙 所有議決権の数総株主等の議決権に対する割合異動前20,642個12.14%異動後-個-%")
+        self.assertEqual(self.read("ChangesInMajorShareholders", body)["text"],
+                         "甲・乙ホールディングス株式会社が主要株主になった。加藤 太郎、株式会社丙が主要株主でなくなった")
+        ending = "(主要株主となるもの)Ursa 4株式会社 (主要株主でなくなるもの)岡 靖子 2 当該異動の前後における当該主要株主の所有議決権の数"
+        self.assertEqual(self.read("ChangesInMajorShareholders", ending)["text"], "Ursa 4株式会社が主要株主になった。岡 靖子が主要株主でなくなった")
+
+    def test_a_sentence_is_not_cut_inside_brackets(self):
+        got = self.read("Other", "本文", "当社は、欧州を中心とする海外市場(但し、米国を除く。)において募集する社債の発行を決議しましたので、金融商品取引法第24条の5第4項の規定に基づき提出するものであります。 なお、別の話も決議しました。")
+        self.assertEqual(got["text"], "欧州を中心とする海外市場(但し、米国を除く)において募集する社債の発行を決議しました")
+        long = "取締役(" + "社外取締役を除く" * 20 + ")に株式を割り当てる制度を導入しました。"
+        self.assertTrue(extract.whole(self.read("Other", "本文", "当社の業績に連動する報酬として、" + long)["text"].rstrip("…")))
+
+    def test_unbalanced_brackets_never_reach_the_screen(self):
+        self.assertTrue(extract.whole("東京(本社「甲」)の株式"))
+        for text in ("甲株式会社(", "から第3号議案まで)>第1号議案", "甲(乙」"):
+            self.assertFalse(extract.whole(text), text)
+        got = self.read("ChangesInParentCompaniesOrSpecifiedSubsidiaries", "(1)特定子会社の名称、住所1 名称 : 新甲株式会社(2026年6月1日付で旧甲株式会社より商号変更)2 住所:東京都"
+                        "(2)当該特定子会社の総株主等の議決権に対する割合 異動前 0% 異動後 100%")
+        self.assertIn("新甲株式会社", got["text"])
+        self.assertTrue(extract.whole(got["text"]), got["text"])
+
+
 class FixTest(unittest.TestCase):
     """訂正書類の「いつの書類の、どこを直したか」。文は2026年12月の実際の書類から(会社名は省略)。"""
 
@@ -649,6 +685,43 @@ class HistoryTest(unittest.TestCase):
         state["items"][0].pop("by")
         self.assertEqual(run(state, api)["items"][0]["by"], "E9")
         self.assertEqual(api.read, ["S1"])  # 中身は読み直さない
+
+
+class CodeTest(unittest.TestCase):
+    """大株主の書類の証券コードは手書き。別の会社のページに載せない。"""
+
+    def item(self, doc_id, company, code, cat="holders", **extra):
+        return {"id": doc_id, "cat": cat, "company": company, "code": code, "at": "2026-12-24 10:00", "state": "ok", "detail": {}, "filer": "株主", **extra}
+
+    def test_only_real_code_shapes_pass(self):
+        for text, code in (("72030", "7203"), ("7203", "7203"), ("686A0", "686A"), ("686A", "686A"), ("E42345", None), ("E423", None), ("E4234", None), ("0000", None), ("-", None), ("", None)):
+            self.assertEqual(edinet.short_code(text), code, text)
+
+    def test_wrong_codes_follow_the_company_name(self):
+        rows = [self.item("1", "株式会社 ティムコ", "7501", "results"), self.item("2", "(株)ティムコ", "7051"),
+                self.item("3", "甲株式会社", "E423"), self.item("4", "甲株式会社", "686A"),          # 会社自身の書類が無い
+                self.item("5", "丙株式会社", "245A", "results"), self.item("6", "乙株式会社", "245A"), self.item("7", "乙株式会社", "2452"),
+                self.item("8", "丁株式会社", "E999")]                                                   # 決め手が無い
+        for _ in range(2):  # 何度やっても同じ
+            history.correct(rows)
+            self.assertEqual([i["code"] for i in rows], ["7501", "7501", "686A", "686A", "245A", "2452", "2452", None])
+        self.assertEqual([i.get("wrote") for i in rows], [None, "7051", "E423", None, None, "245A", None, "E999"])
+
+    def test_same_name_companies_and_renamed_ones_are_left_alone(self):
+        rows = [self.item("1", "株式会社アルファ", "4760", "results"), self.item("2", "株式会社アルファ", "3434", "results"),
+                self.item("3", "株式会社アルファ", "3434"), self.item("4", "旧社名株式会社", "5721"), self.item("5", "新社名株式会社", "5721", "results")]
+        history.correct(rows)
+        self.assertEqual([i["code"] for i in rows], ["4760", "3434", "3434", "5721", "5721"])
+
+    def test_corrected_code_reaches_the_company_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            items = [self.item("1", "株式会社ティムコ", "7501", "results"), self.item("2", "株式会社ティムコ", "7051")]
+            firms, _ = history.collect(items, Path(tmp))
+            self.assertEqual({k: len(v) for k, v in firms.items()}, {"7501": 2})
+            self.assertEqual(items[1]["code"], "7501")  # 画面用のdata.jsonにも同じ値が入る
+
+    def test_html_marks_in_names_are_read_as_letters(self):
+        self.assertEqual(extract.clean("(株)グリーンエナジー&amp;カンパニー"), "(株)グリーンエナジー&カンパニー")
 
 
 class ScreenTestRunsTest(unittest.TestCase):

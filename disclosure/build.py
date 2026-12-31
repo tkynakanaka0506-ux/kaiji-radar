@@ -155,11 +155,11 @@ def main():
         for text in lost:
             print(f"::error::公開を止めました。{text}", file=sys.stderr)
         return 1
+    collected = history.collect(result["items"])  # 書き間違いの証券コードを、これまでの書類と突き合わせて正してから書き出す
     statefile.save_json(DATA_FILE, result, separators=(",", ":"))
     # 夕方のまとめ通知が、今日の更新が届いているかを見る。data.jsonは大きいので、時刻だけを別に出す
     statefile.save_json(STATUS_FILE, {"ok_at": result.get("ok_at")})
     saved = archive.save(result["items"], result["done"])
-    collected = history.collect(result["items"])
     print(f"[radar] 蓄積: {saved}日分を保存、会社別の履歴: {history.build(result['items'], collected=collected)}社分を更新、"
           f"RSS: {feeds.build(result['items'], collected[0])}本を更新")
     for e in result["errors"]:
