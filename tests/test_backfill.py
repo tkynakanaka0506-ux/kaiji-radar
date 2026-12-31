@@ -69,11 +69,21 @@ class BackfillTest(unittest.TestCase):
     def rows(self, day):
         return archive.load(self.folder / day[:7] / f"{day}.jsonl")
 
-    def test_range_is_one_year_and_does_not_move_when_the_date_changes(self):
+    def test_range_starts_one_year_ago_and_only_its_end_moves(self):
         first = backfill.load_state(date(2026, 12, 29), self.folder)
         self.assertEqual((first["from"], first["to"]), ("2025-12-29", "2026-12-15"))
         backfill.save_state(first, self.folder)
-        self.assertEqual(backfill.load_state(date(2027, 1, 3), self.folder), first)
+        self.assertEqual(backfill.load_state(date(2026, 12, 20), self.folder), first)  # 後ろへは縮めない
+        later = backfill.load_state(date(2027, 1, 3), self.folder)
+        self.assertEqual((later["from"], later["to"], later["done"]), ("2025-12-29", "2026-12-20", first["done"]))
+
+    def test_days_after_the_first_run_are_read_again_too(self):
+        """最初の取り込みの後に集めた書類も、読み方を直したら読み直す。画面の14日分との間にすき間を作らない。"""
+        from disclosure.build import KEEP_DAYS
+        self.assertEqual(KEEP_DAYS, 14)
+        backfill.save_state({"from": "2026-12-14", "to": "2026-12-15", "done": ["2026-12-14", "2026-12-15"], "bad": {}, "readings": backfill.READINGS}, self.folder)
+        state = backfill.load_state(date(2026, 12, 31), self.folder)
+        self.assertEqual(list(backfill.pending(state)), ["2026-12-17", "2026-12-16"])  # 12/18からは画面用の更新が読み直す
 
     def test_reads_all_kinds_from_new_to_old_and_keeps_what_is_there(self):
         archive.save([{"id": "B0", "cat": "buybacks", "at": "2026-12-14 09:00", "state": "ok"}], ["2026-12-14"], self.folder)
