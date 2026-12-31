@@ -19,7 +19,10 @@ async function run(width){
   ok(p.$$('.row').every(e=>e.getAttribute('aria-controls')===null||p.d.getElementById(e.getAttribute('aria-controls'))),`${where}: 開く先がある`);
   const cut=p.$$('.hex').filter(e=>seen(e)&&!e.querySelector('select,input')&&!((e.id==='fav'&&width<720)||(e.id==='feed'&&width<1440))&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent);ok(!cut.length,`${where}: ボタンの文字がはみ出さない ${cut}`)};
  let p=await open(width);
- await until(()=>p.$('.item'),'一覧');sound(p,'一覧');ok(!p.$('.aura canvas')&&seen(p.$('.aura img')),'動きを減らす設定では、オーラは元の画像のまま');
+ await until(()=>p.$('.item'),'一覧');sound(p,'一覧');
+ // 書体が届く前や、届かないときも崩れない(幅の広い代わりの書体で測る。実際に320pxで見出しが3pxはみ出した)
+ const web=p.$$('link[rel=stylesheet][href*="fonts.googleapis"]');for(const l of web)l.disabled=true;await sleep(60);sound(p,'書体が届く前');for(const l of web)l.disabled=false;await sleep(60);
+ ok(!p.$('.aura canvas')&&seen(p.$('.aura img')),'動きを減らす設定では、オーラは元の画像のまま');
  ok(seen(p.$('main .item'))&&seen(p.$('.dial'))&&seen(p.$('#q'))&&seen(p.$('#fav'))&&seen(p.$('#feed')),'一覧: 計器・検索・お気に入り・新着のボタン・書類が見える');
  ok(!p.$('#feeds').open&&!seen(p.$('#feeds')),'新着: 押すまでガイドは出ない');
  // 行を開く

@@ -327,6 +327,7 @@ class PublishTest(unittest.TestCase):
     def test_page_shows_source_and_escapes_text(self):
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
         self.assertIn("出典：", page)
+        self.assertIn("public_data_license_v1.0", page)  # EDINETの利用規約が求める出典の書き方
         self.assertIn("をもとに", page)
         self.assertNotRegex(page, r"innerHTML|insertAdjacentHTML|document\.write")
 
