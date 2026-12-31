@@ -4,6 +4,8 @@
 import io
 import json
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -349,7 +351,7 @@ class PublishTest(unittest.TestCase):
         self.assertIn("prefers-reduced-motion:reduce", page[:page.index("</style>")])
         self.assertIn("calm.matches", page[page.index("function rise("):page.index("function count(")])
         self.assertIn("new IntersectionObserver", page)  # 見えていないときは回転を止める
-        self.assertNotRegex(page, r"<script[^>]+src=")  # 外部の部品を読み込まない
+        self.assertNotRegex(page, r'<script[^>]+src=(?!"use\.js")')  # 外部の部品を読み込まない(use.js は自分のサイトの中)
 
     def test_dial_regroups_and_opens_the_real_document(self):
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
@@ -924,6 +926,35 @@ class WatchTest(unittest.TestCase):
         self.assertLess(len(picture), 1_000_000)
         config = (ROOT / "wrangler.jsonc").read_text(encoding="utf-8")
         self.assertIn('"directory": "./radar"', config)  # 画面だけを公開する。残した書類やプログラムは出さない
+
+
+class UsageTest(unittest.TestCase):
+    """使われ方の計測。個人を見分ける情報を残さず、止まっても画面を巻き込まない。"""
+
+    @unittest.skipUnless(shutil.which("node"), "nodeが無い")
+    def test_worker_counts_only_known_names(self):
+        done = subprocess.run(["node", str(ROOT / "tests/worker_test.mjs")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, "ok"), done.stderr[-800:])
+
+    def test_only_two_paths_run_the_worker(self):
+        config = json.loads(re.sub(r"^//.*$", "", (ROOT / "wrangler.jsonc").read_text(encoding="utf-8"), flags=re.M))
+        self.assertEqual(config["assets"]["run_worker_first"], ["/hit", "/stats.json"])
+        self.assertEqual(config["migrations"], [{"tag": "v1", "new_sqlite_classes": ["Counter"]}])  # 変えると、数えた回数が消える
+        code = (ROOT / "worker.js").read_text(encoding="utf-8")
+        for word in ("CF-Connecting-IP", "User-Agent", "request.cf", "Cookie", "Referer"):
+            self.assertNotIn(word, code)
+
+    def test_every_counted_name_is_accepted_and_shown(self):
+        names = re.compile(re.search(r"NAMES = /(.+)/;", (ROOT / "worker.js").read_text(encoding="utf-8"))[1])
+        page, shown = (ROOT / "radar/index.html").read_text(encoding="utf-8"), (ROOT / "radar/stats.html").read_text(encoding="utf-8")
+        used = set(re.findall(r"tally\?\.\('(\w+)'\)", page))
+        self.assertEqual(used, {"fav", "rss", "copy", "csv", "search", "edinet"})
+        for name in used | {"top", "guide", "b", "x", "i"}:
+            self.assertTrue(names.search(name), name)
+            self.assertRegex(shown, rf"[{{,]{name}:'")
+        for path in ("index.html", "guide.html"):
+            self.assertIn('<script src="use.js"></script>', (ROOT / "radar" / path).read_text(encoding="utf-8"))
+        self.assertNotIn("window.tally(", page)  # 部品を読めないときに画面が止まらない書き方だけを使う
 
 
 class BoardsTest(unittest.TestCase):

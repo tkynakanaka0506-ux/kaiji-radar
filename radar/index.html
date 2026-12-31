@@ -363,6 +363,7 @@ nav{display:none}
   <p>出典：<a href="https://disclosure2.edinet-fsa.go.jp/">EDINET閲覧（提出）サイト</a>（金融庁）、<a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0">PDL1.0</a>。同サイトの書類の情報をもとに、開示レーダーが抜き出し・分類・計算をして作成しています。国や金融庁が作成したものではありません。</p>
   <p>自動で読み取っているため、誤りや抜けがあります。必ずリンク先の書類を確かめてください。投資の判断をすすめるものではありません。</p>
 </footer>
+<script src="use.js"></script>
 <script>
 const CATS=[
  ['holders','大株主の動き','大株主','発行済株式の5%を超えて持つ株主の報告','MAJOR SHAREHOLDERS'],
@@ -534,7 +535,7 @@ const readFavs=()=>{try{return new Map(JSON.parse(localStorage.getItem('radar.fa
 let favs=readFavs(),favOnly=false,firm=null,inv=null,only=null,left=0;
 function mark(){const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','st');s.setAttribute('aria-hidden','true');p.setAttribute('d','M12 1.8l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.5l-6.3 3.6 1.5-7.1L1.8 9.2 9 8.4z');s.append(p);return s}
 function star(code,name){const b=el('button','star');b.type='button';b.dataset.code=code;b.setAttribute('aria-label',`${name||code}をお気に入りに登録`);b.setAttribute('aria-pressed',favs.has(code));b.append(mark());b.onclick=()=>like(code,name);return b}
-function like(code,name){favs.has(code)?favs.delete(code):favs.set(code,name||code);
+function like(code,name){favs.has(code)?favs.delete(code):(favs.set(code,name||code),window.tally?.('fav'));
  try{localStorage.setItem('radar.favs',JSON.stringify([...favs]))}catch{}
  liked()}
 function liked(){
@@ -559,7 +560,7 @@ $('feed').prepend(wave());$('feed').onclick=()=>feeds();$('feeds').dataset.augme
 $('feeds-shut').onclick=()=>$('feeds').close();$('feeds').onclick=e=>{if(e.target===$('feeds'))$('feeds').close()};
 $('feeds-copy').onclick=async()=>{let ok=true;
  try{await navigator.clipboard.writeText($('feeds-url').textContent)}catch{getSelection().selectAllChildren($('feeds-url'));try{ok=document.execCommand('copy')}catch{ok=false}}
- $('feeds-done').textContent=ok?'コピーしました':'コピーできませんでした。URLを長押しして写してください。'};
+ if(ok)window.tally?.('rss');$('feeds-done').textContent=ok?'コピーしました':'コピーできませんでした。URLを長押しして写してください。'};
 $('fav').onclick=()=>{if(!data)return;const back=!!(firm||inv);favOnly=back||!favOnly;if(back)leave();shown={};liked();strip();draw(null,true);if(favOnly){const y=$('main').getBoundingClientRect().top;scrollBy({top:y-12,behavior:calm.matches||back?'auto':'smooth'})}};
 addEventListener('storage',e=>{if(e.key==='radar.favs'){favs=readFavs();liked()}});
 
@@ -580,8 +581,8 @@ async function copy(text){
 function takeout(name,make,wait){ // make() は {title,notes,groups}。押したときに作る
  const box=el('div','takeout'),pair=el('div','pair'),done=el('p','note',wait||'');done.setAttribute('role','status');
  const add=(label,f)=>{const b=el('button','link hex',label);b.type='button';b.disabled=!!wait;b.onclick=f;pair.append(b)};
- add('Markdownでコピー',async()=>{const m=make(),ok=await copy(markdown(m.title,m.notes,m.groups));done.textContent=ok?'コピーしました。AIやメモに貼り付けられます。':'コピーできませんでした。CSVをお使いください。'});
- add('CSVで保存',()=>{const a=el('a'),url=URL.createObjectURL(new Blob([csv(make().groups)],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=`開示レーダー_${name.replace(/[\\/:*?"<>|\s]+/g,' ').trim()}_${data.generated_at.slice(0,10).replace(/-/g,'')}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);done.textContent='CSVを作りました。表計算ソフトで開けます。'});
+ add('Markdownでコピー',async()=>{const m=make(),ok=await copy(markdown(m.title,m.notes,m.groups));if(ok)window.tally?.('copy');done.textContent=ok?'コピーしました。AIやメモに貼り付けられます。':'コピーできませんでした。CSVをお使いください。'});
+ add('CSVで保存',()=>{window.tally?.('csv');const a=el('a'),url=URL.createObjectURL(new Blob([csv(make().groups)],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=`開示レーダー_${name.replace(/[\\/:*?"<>|\s]+/g,' ').trim()}_${data.generated_at.slice(0,10).replace(/-/g,'')}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);done.textContent='CSVを作りました。表計算ソフトで開けます。'});
  box.append(pair,done);return box}
 const papers=items=>CATS.map(([c,label])=>({title:label,rows:items.filter(i=>i.cat===c).flatMap(i=>{
  const d=i.detail||{},base={分類:label,提出日時:i.at,書類:i.title,備考:i.fix?.gone?'取り下げ':i.fixed?`訂正${i.fix?.id?`（元の書類 ${i.fix.id}）`:''}`:i.state==='ok'?'':'中身を読み取れていません'},end={書類番号:i.id,EDINET:`https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?${encodeURIComponent(i.id)},,`};
@@ -777,7 +778,7 @@ const PAGE=/^#(?:c\/([0-9A-Z]{4})(?:\/([0-9A-Z]+))?|(i)(?:\/(E\d{5}))?|([bx]))$/
 function route(again){
  const m=location.hash.match(PAGE)||[],was=firm||inv,now=m[1]||(m[3]?m[4]||'all':m[5]||null);firm=m[1]||null;inv=m[3]||m[5]?now:null;want=m[2]||null;$('feeds').close();if(now===was){if(data&&firm)point();return}
  if(was)spots[was]=scrollY;else if(now)left=scrollY;only=null;delete shown.firm;delete shown.trend;
- document.body.classList.toggle('at-firm',!!now);
+ document.body.classList.toggle('at-firm',!!now);if(now)window.tally?.(m[1]?'c/'+m[1]:m[4]?'i/'+m[4]:m[3]||m[5]);
  if(now){if(data){if(firm){company();recall()}else{investor();study()}rise([...$('firm').children].slice(1));grow($('firm'),60)}scrollTo(0,again&&spots[now]||0);$('firm').querySelector('h2')?.focus({preventScroll:true});if(data&&firm)point()}
  else{$('firm').replaceChildren();document.title=TITLE;if(data)draw();if(CATS.some(c=>'#'+c[0]===location.hash))tab(location.hash.slice(1));scrollTo(0,left)}}
 // サイトの中で移ってきた画面には印を付け、「戻る」で1つ前へ戻れるようにする(inside: list=一覧から、page=ほかのページから)
@@ -925,6 +926,8 @@ async function load(){
   notice(data.errors.length?`一部の情報を取得できませんでした（${data.errors.length}か所）。表示されていない書類があるかもしれません。`:'');kinds();status();gauges();core();draw();liked();if(firm){recall();point()}if(inv){investor();study()}
   if(first){rise([...document.querySelectorAll('main>section')]);first=false}
  }catch(e){notice('データを読み込めませんでした。少し待ってから開き直してください。');status();if(!data)$('stamp').textContent='最終取得 不明'}}
+$('q').addEventListener('change',()=>{if($('q').value.trim())window.tally?.('search')});
+addEventListener('click',e=>{if(e.target.closest?.('a[href*="edinet-fsa.go.jp/WZEK"]'))window.tally?.('edinet')});
 $('q').addEventListener('input',()=>{directory();if(inv==='all'||BOARDS[inv]){investor();return}if(firm||inv){left=0;leave()}shown={};draw()});
 const hint=()=>$('q').placeholder=phone.matches?'会社・株主名':'会社名・コード・株主名で探す';hint();phone.addEventListener('change',hint);
 liked();route();load();setInterval(()=>{load();if(data)status()},6e5);

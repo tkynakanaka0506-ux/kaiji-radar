@@ -75,6 +75,10 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path.endswith("/hit"):  # 計測。結果の受け取りとは別
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(204)
+            return self.end_headers()
         self.server.result = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.send_response(204)
         self.end_headers()
@@ -142,6 +146,9 @@ class ScreenTest(unittest.TestCase):
 
     def test_desktop(self):
         self.drive(WIDTHS[2])
+
+    def test_every_width(self):
+        self.drive("sweep", 1000)
 
     def test_laptop(self):
         self.drive(WIDTHS[3])
