@@ -131,12 +131,13 @@ def collect(items, source=archive.FOLDER):
     return firms, {"since": since, "holders": first.get("holders")}
 
 
-def build(items, folder=FOLDER, source=archive.FOLDER, collected=None):
-    """全社分を作り、内容が変わったファイルだけを書く。書いた数を返す。"""
+def build(items, folder=FOLDER, source=archive.FOLDER, collected=None, lines=None):
+    """全社分を作り、内容が変わったファイルだけを書く。書いた数を返す。lines: 計算済みの {証券コード: trends}"""
     firms, start = collected or collect(items, source)
+    lines = lines or {code: trends(rows) for code, rows in firms.items()}
     written = 0
     for code, rows in firms.items():
-        text = json.dumps({"code": code, **start, "trends": trends(rows), "items": rows},
+        text = json.dumps({"code": code, **start, "trends": lines[code], "items": rows},
                           ensure_ascii=False, separators=(",", ":")) + "\n"
         path = Path(folder) / f"{code}.json"
         if not path.exists() or path.read_text(encoding="utf-8") != text:
