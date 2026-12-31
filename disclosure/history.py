@@ -146,4 +146,5 @@ def build(items, folder=FOLDER, source=archive.FOLDER, collected=None, lines=Non
         if not path.exists() or path.read_text(encoding="utf-8") != text:
             statefile.write_text(path, text)
             written += 1
+    statefile.drop_leftovers(folder, firms, ".json")
     return written

@@ -664,6 +664,28 @@ class HistoryTest(unittest.TestCase):
     def test_a_date_after_the_filing_is_a_typo(self):
         self.assertEqual(history.trends([holding("A", "2026-12-25 16:07", 5, on="2027-12-20")])[0]["points"], [["2026-12-25", 5]])
 
+    def test_files_no_longer_made_are_removed_but_not_in_bulk(self):
+        # 証券コードの書き間違いを直したあと、間違った番号の会社ページとRSSが残っていた(2026-12-31、6社)
+        import contextlib
+        import io
+        from disclosure import feeds
+        rows = [holding("A", "2026-12-16 10:00", 5)]
+        with tempfile.TemporaryDirectory() as d:
+            for name, suffix, build in (("h", ".json", lambda f: history.build(rows, f, Path(d) / "a")), ("r", ".xml", lambda f: feeds.build(rows, {"1001": rows}, f))):
+                folder = Path(d) / name
+                folder.mkdir()
+                (folder / f"3272{suffix}").write_text("{}")
+                build(folder)
+                self.assertTrue((folder / f"1001{suffix}").exists())
+                self.assertFalse((folder / f"3272{suffix}").exists())
+                for n in range(20):
+                    (folder / f"20{n:02}{suffix}").write_text("{}")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    build(folder)
+                self.assertTrue((folder / f"2001{suffix}").exists())
+                self.assertIn("消さずに残します", out.getvalue())
+
     def test_collection_start_is_when_every_category_is_complete(self):
         with tempfile.TemporaryDirectory() as d:
             history.build([holding("A", "2026-12-16 10:00", 5), {**holding("B", "2026-11-25 10:00", None), "cat": "buybacks"}], Path(d) / "h", Path(d))
@@ -878,6 +900,11 @@ class WatchTest(unittest.TestCase):
             bad = live.check(refuse_readers)
         self.assertEqual(len(bad), 1)
         self.assertIn("HTTP 403", bad[0])
+
+        def no_name(req, timeout=None):
+            raise live.urllib.error.URLError("Name or service not known")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIn("Name or service not known", live.check(no_name)[0])
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(live.check(lambda req, timeout=None: Page(req.full_url)), ["/stats.json が合言葉なしで読める"])
 

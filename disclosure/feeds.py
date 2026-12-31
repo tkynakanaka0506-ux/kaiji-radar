@@ -147,4 +147,5 @@ def build(items, firms, folder=FOLDER):
         if not path.exists() or path.read_text(encoding="utf-8") != text:
             statefile.write_text(path, text)
             written += 1
+    statefile.drop_leftovers(folder, texts, ".xml")
     return written

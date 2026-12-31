@@ -49,6 +49,20 @@ def write_text(path, text):
         raise
 
 
+def drop_leftovers(folder, keep, suffix):
+    """材料から作り直せる一覧で、もう作られなくなったファイルを消し、その名前を返す(証券コードの書き間違いを直したあとに残る、古い会社など)。
+
+    多すぎるときは材料の側がおかしいので、何も消さない。"""
+    paths = sorted(Path(folder).glob(f"*{suffix}"))
+    left = [p for p in paths if p.name[:-len(suffix)] not in keep]
+    if len(left) > max(10, len(paths) // 100):
+        print(f"::warning::{Path(folder).name}: 作られなくなったファイルが{len(left)}個と多すぎるため、消さずに残します")
+        return []
+    for p in left:
+        p.unlink()
+    return [p.name for p in left]
+
+
 def save_json(path, data, **dump_options):
     write_text(path, json.dumps(data, ensure_ascii=False, **dump_options))
 
