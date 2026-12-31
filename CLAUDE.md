@@ -1,7 +1,7 @@
 # 開示レーダー
 
 EDINETの書類を4分類(大株主の動き・自社株買い・重要な出来事・決算の数字)で見せる静的サイト。
-公開URL: https://kaiji-radar.note8258.workers.dev/
+公開URL: https://kaiji-radar.kaiji-radar.workers.dev/
 
 ```
 disclosure/edinet.py         一覧と中身(CSV)の取得・読み取り。株価は扱わない

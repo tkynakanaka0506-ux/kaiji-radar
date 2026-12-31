@@ -1,6 +1,6 @@
 # 開示レーダーの使い方
 
-- 公開URL: https://kaiji-radar.note8258.workers.dev/
+- 公開URL: https://kaiji-radar.kaiji-radar.workers.dev/
 - 更新: 平日9時半ごろ〜18時ごろ、約1時間おき。cron-job.orgの合図で動く([TIMER.md](TIMER.md))。パソコンは不要
 - すぐ更新する: GitHubのActions →「Disclosure radar」→「Run workflow」→「今すぐ更新する」にチェック
 - 公開: mainが変わると、Cloudflareが `radar/` を自動で公開する(設定は `wrangler.jsonc`)
