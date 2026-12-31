@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from disclosure import statefile
-from disclosure import archive, edinet, extract, history, live, verify, watch
+from disclosure import archive, edinet, extract, history, holders, live, verify, watch
 from disclosure.build import JST, due, losses, update
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -428,8 +428,8 @@ class PublishTest(unittest.TestCase):
     def test_company_page_opens_by_url_and_returns_to_the_same_place(self):
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
         # 会社ページの目印(#c/コード)が、分類の目印(#holders など)とぶつからない
-        self.assertIn("location.hash.match(/^#c\\/([0-9A-Z]{4})(?:\\/([0-9A-Z]+))?$/)", page)
-        route = page[page.index("function route()"):page.index("const TITLE=")]
+        self.assertIn("PAGE=/^#(?:c\\/([0-9A-Z]{4})(?:\\/([0-9A-Z]+))?|(i)(?:\\/(E\\d{5}))?)$/", page)  # RSSで配った #c/コード/書類番号 の形は変えない
+        route = page[page.index("function route("):page.index("// サイトの中で移ってきた画面")]
         for part in ("left=scrollY", "scrollTo(0,left)", "document.title=TITLE"):
             self.assertIn(part, route)
         # スマホ用の「分類は1つずつ」「計器の内訳を隠す」指定が、会社ページまで隠していた(2026-12-29)
@@ -441,14 +441,14 @@ class PublishTest(unittest.TestCase):
         self.assertIn("a.href='#c/'+i.code", page)
         # 隠れている一覧と会社ページで、同じ書類の部品の番号(id)が重ならない
         self.assertIn("fold.id=(firm?'f-':'d-')+i.id", page)
-        self.assertIn("if(!data||firm)return;", page)
+        self.assertIn("if(!data||firm||inv)return;", page)
 
     def test_favorites_stay_in_this_browser(self):
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
         part = page[page.index("// お気に入り: "):page.index("// 新着の受け取り(RSS)")]
         self.assertEqual(part.count("try{"), 2)  # 保存できない設定でも、画面は止めない
         self.assertNotRegex(part, r"fetch\(|sendBeacon|XMLHttp")
-        self.assertEqual(len(re.findall(r"\bfetch\(", page)), 2)  # 通信はデータと会社別の履歴の読み込みだけ
+        self.assertEqual(len(re.findall(r"\bfetch\(", page)), 3)  # 通信はデータ、会社別の履歴、投資家別の材料の読み込みだけ
         self.assertIn('href="rss/all.xml"', page)  # RSSリーダーがサイトのURLだけで見つけられるようにする
         # お気に入りだけを見ているとき、最初から選ばれている「総会の結果を除く」で隠さない
         self.assertIn("(q||favOnly)&&c==='events'", page)
@@ -459,7 +459,7 @@ class PublishTest(unittest.TestCase):
         self.assertNotRegex(yml, r"push[^\n]*(--force|-f\b)")
         publish = yml[yml.index("- name: 公開"):]
         self.assertIn("github.event_name != 'pull_request'", publish)
-        self.assertTrue(re.search(r"git add radar/data\.json radar/status\.json radar/history radar/rss disclosure/archive\n", publish))
+        self.assertTrue(re.search(r"git add radar/data\.json radar/status\.json radar/history radar/holders radar/rss disclosure/archive\n", publish))
 
 
 class EventReadingTest(unittest.TestCase):
@@ -850,7 +850,7 @@ class WatchTest(unittest.TestCase):
         class Page(io.BytesIO):
             def __init__(self, path):
                 super().__init__(b"{}")
-                kind = "application/xml" if path.endswith(".xml") else "application/json" if path.endswith(".json") else "text/html"
+                kind = "application/xml" if path.endswith(".xml") else "application/json" if path.endswith(".json") else "image/jpeg" if path.endswith(".jpg") else "text/html"
                 self.headers = {"Content-Type": kind}
 
         def fine(req, timeout=None):
@@ -907,11 +907,71 @@ class WatchTest(unittest.TestCase):
     def test_public_url_is_kept_in_one_place(self):
         from disclosure.site import SITE
         self.assertRegex(SITE, r"^https://[a-z0-9.-]+/([\w-]+/)*$")
-        for path in [*(ROOT / "disclosure").glob("*.py"), ROOT / "radar/index.html"]:
+        for path in (ROOT / "disclosure").glob("*.py"):
             if path.name != "site.py":
                 self.assertNotIn(SITE, path.read_text(encoding="utf-8"), path)
+        # SNSの共有と検索は、ページの中に省略しないURLが要る。書いてよいのはその行だけで、site.py と同じ公開先にする
+        for name, own in (("index.html", ""), ("guide.html", "guide")):
+            html = (ROOT / "radar" / name).read_text(encoding="utf-8")
+            head = {f'<link rel="canonical" href="{SITE}{own}">', f'<meta property="og:url" content="{SITE}{own}">', f'<meta property="og:image" content="{SITE}ogp.jpg">'}
+            self.assertEqual({line for line in html.splitlines() if "workers.dev" in line}, head)
+            self.assertNotIn("noindex", html)
+            self.assertIn('name="twitter:card" content="summary_large_image"', html)
+        picture = (ROOT / "radar/ogp.jpg").read_bytes()
+        size = next(picture[i + 5:i + 9] for i in range(len(picture)) if picture[i] == 0xFF and picture[i + 1] in (0xC0, 0xC2))
+        self.assertEqual((int.from_bytes(size[2:]), int.from_bytes(size[:2])), (1200, 630))  # ページに書いた大きさと同じ
+        self.assertLess(len(picture), 1_000_000)
         config = (ROOT / "wrangler.jsonc").read_text(encoding="utf-8")
         self.assertIn('"directory": "./radar"', config)  # 画面だけを公開する。残した書類やプログラムは出さない
+
+
+class HoldersTest(unittest.TestCase):
+    """投資家別ページの材料。投資家が増えても、公開するファイルの数は増えない。"""
+
+    def item(self, doc_id, code, by, ratio, at="2026-12-01", cat="holders", **extra):
+        return {"id": doc_id, "cat": cat, "at": at + " 10:00", "title": "変更報告書", "filer": f"投資家{by}", "by": by, "code": code, "company": f"会社{code}",
+                "state": "ok", "detail": {"ratio": ratio, "on": at} if cat == "holders" else {}, **extra}
+
+    def build(self, items, folder):
+        with tempfile.TemporaryDirectory() as empty:
+            firms, start = history.collect(items, Path(empty))
+        holders.build(firms, start, {code: history.trends(rows) for code, rows in firms.items()}, Path(folder))
+        return lambda by: json.loads((Path(folder) / f"{by[-2:]}.json").read_text(encoding="utf-8"))["holders"].get(by)
+
+    def test_number_of_files_never_grows(self):
+        for count in (1, 500):
+            with tempfile.TemporaryDirectory() as folder:
+                self.build([self.item(f"S{n}", f"{1000 + n}", f"E{n:05}", 6) for n in range(count)], folder)
+                self.assertEqual(len(list(Path(folder).iterdir())), 101)
+
+    def test_same_ratios_as_the_company_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            read = self.build([self.item("S1", "1001", "E00001", 5.5, "2026-10-01"), self.item("S2", "1001", "E00001", 7.0, "2026-11-01"),
+                               self.item("S3", "1001", "E00001", 6.8, "2026-11-02", fixed=True, fix={"id": "S2"}),  # 訂正は元の値と置き換える
+                               self.item("S4", "1002", "E00001", 9.0, "2026-12-01"),
+                               self.item("S5", "1003", "E00001", 5.0, "2026-12-02", fixed=True, fix={"gone": True}),  # 取り下げは数えない
+                               self.item("S6", "1002", "E00101", 6.0)], folder)
+            rows = read("E00001")["rows"]
+            self.assertEqual([r["code"] for r in rows], ["1002", "1001"])  # 新しい順
+            self.assertEqual(rows[1]["points"][-1][1], 6.8)
+            self.assertEqual(len(read("E00101")["rows"]), 1)  # 下2桁が同じ別の投資家と混ざらない
+            names = json.loads((Path(folder) / "names.json").read_text(encoding="utf-8"))
+            self.assertEqual(names["holders"][0], ["E00001", "投資家E00001", 2, "2026-12-01"])
+
+    def test_names_come_from_the_latest_and_the_official_documents(self):
+        with tempfile.TemporaryDirectory() as folder:
+            read = self.build([self.item("S1", "1001", "E00001", 6, "2026-10-01", filer="旧社名"), self.item("S2", "1001", "E00001", 7, "2026-11-01", filer="新社名", company="書きまちがい"),
+                               self.item("S3", "1001", "E09999", None, "2026-09-01", cat="results", company="正しい会社名")], folder)
+            self.assertEqual(read("E00001")["name"], "新社名")
+            self.assertEqual(read("E00001")["rows"][0]["company"], "正しい会社名")
+
+    def test_guide_examples_match_the_documents(self):
+        """見方ページの例は、会社と投資家のページへのリンクが切れていないこと。"""
+        page = (ROOT / "radar/guide.html").read_text(encoding="utf-8")
+        for code in re.findall(r"\./#c/(\w{4})", page):
+            self.assertTrue((ROOT / f"radar/history/{code}.json").exists(), code)
+        self.assertIn("売買をすすめたり、株価を予想したりするものではありません", page)
+        self.assertIn("EDINET閲覧（提出）サイト（金融庁）の書類を加工して作成", page)
 
 
 class VerifyTest(unittest.TestCase):

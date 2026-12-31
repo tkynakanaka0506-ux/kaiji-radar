@@ -51,7 +51,7 @@ async function run(width){
  p=await open(width,'#c/9998');await until(()=>p.$('.docs .empty'),'書類の無い会社');await sleep(150);ok(!p.$('.docs').textContent.includes('読み込めません'),'履歴が無い会社を、失敗と言わない');
  p=await open(width,'#c/9999');await until(()=>p.$('.docs')?.textContent.includes('読み込めませんでした'),'履歴の失敗');ok(true,'履歴を読めないときは、そう言う');
  p=await open(width,'#c/1002');await until(()=>p.$('.docs .flag'),'取り下げ');ok(p.$('.docs').textContent.includes('取り下げ')&&![...p.$$('.docs .item')].find(i=>i.textContent.includes('取り下げ')).querySelector('.big'),'取り下げた書類の数字を出さない');
- p.w.localStorage.clear();await feeds(width,ok,sound)}
+ p.w.localStorage.clear();await feeds(width,ok,sound);await investors(width,ok,sound)}
 // 新着の受け取り(RSS): ガイド・コピー・RSSから書類への移動
 async function feeds(width,ok,sound){
  let p=await open(width);await until(()=>p.$('.item'),'一覧');const box=p.$('#feeds'),url=()=>p.$('#feeds-url').textContent,valid=async()=>{const r=await fetch(url());return r.ok&&new DOMParser().parseFromString(await r.text(),'text/xml').querySelector('rss>channel>title')?.textContent};let copied='';
@@ -72,6 +72,31 @@ async function feeds(width,ok,sound){
  p.w.location.hash='#c/1001/H4';await until(()=>p.$('[aria-controls="f-H4"]').closest('.item.open'),'同じ会社の別の書類');ok(p.d.activeElement===p.$('[aria-controls="f-H4"]'),'新着: 同じ会社の別の書類にも移れる');
  p.$('.back button').click();await until(()=>seen(p.$('.cockpit')),'一覧へ');p=await open(width,'#c/1001/NOPE');await until(()=>p.$('.trend'),'無い書類');ok(p.$$('.docs .item').length===5&&!p.$('.docs .item.open'),'新着: 無い書類の番号でも、会社ページは出る');
  p=await open(width,'#c/9998');await until(()=>p.$('.docs .empty'),'書類の無い会社');ok(p.$$('.card .link').length===1,'新着: 書類の無い会社には、RSSのボタンを出さない')}
+
+// 投資家別のページ: 一覧から行き来し、絞り込み・並べ替え・検索ができること
+async function investors(width,ok,sound){
+ let p=await open(width);await until(()=>p.$('.item'),'一覧');ok(p.$$('.ways a').length===2&&p.$$('.ways a').every(seen),'投資家: 入口が見える');const g=await fetch(p.$$('.ways a')[1].href);ok(g.ok&&(await g.text()).includes('このサイトの見方'),'見方のページを開ける');
+ // 名前で探す: 直近の書類に出てこない会社と投資家も見つかる
+ const type=(t)=>{p.$('#q').value=t;p.$('#q').dispatchEvent(new p.w.Event('input'))};type('Test Value');await until(()=>seen(p.$('#found .chip')),'見つかった投資家');ok(p.$('#found .chip').textContent==='Test Value Partners Ltd.20社','投資家: 検索欄から見つかる '+p.$('#found').textContent);sound(p,'検索');
+ type('ａａａ無い名前');await sleep(30);ok(!seen(p.$('#found')),'投資家: 見つからないときは入口を出さない');type('');await sleep(30);ok(!seen(p.$('#found')),'投資家: 消すと入口も消える');
+ p.$('.ways a').click();await until(()=>p.$('.docs .holder'),'投資家の一覧');sound(p,'投資家の一覧');ok(p.$$('.cockpit,main,#tabs').every(e=>!seen(e)),'投資家の一覧: ほかの画面は隠れる');ok(p.$$('.docs .holder b').map(e=>parseInt(e.textContent)).every((v,k,a)=>!k||a[k-1]>=v)&&p.$$('.docs .holder')[1].textContent.startsWith('Test Value Partners Ltd.20社'),'投資家の一覧: 会社の数の多い順');
+ type('テスト投資');await sleep(30);ok(p.$$('.docs .holder').length===1&&p.d.activeElement!==p.$('.docs .holder')&&p.w.location.hash==='#i','投資家の一覧: 検索欄で絞れて、画面は変わらない');type('');
+ [...p.$$('.docs .holder')].find(e=>e.textContent.includes('Test Value')).click();await until(()=>p.$('.docs .trend'),'投資家のページ');sound(p,'投資家のページ');
+ ok(p.$('.card h2').textContent==='Test Value Partners Ltd.'&&p.w.scrollY===0&&p.d.title.startsWith('Test Value'),'投資家: 名前が出る');
+ const n=()=>p.$$('.card .stat b').map(e=>e.textContent).join();ok(n()==='19,18,1,1,1','投資家: 件数 '+n());ok(p.$('.docs .day').textContent.includes('に4社'),'投資家: 同じ日に動いた会社の数 '+p.$('.docs .day').textContent);
+ ok(p.$$('.docs .trend').length===15&&p.$('.docs .more').textContent.includes('あと5社'),'投資家: まず15社');p.$('.docs .more').click();ok(p.$$('.docs .trend').length===20&&!p.$('.docs .more')&&p.d.activeElement===p.$$('.docs .trend .row')[15],'投資家: 残りも開ける');
+ p.$$('.card .stat')[2].click();ok(p.$$('.docs .trend').length===1&&p.$('.docs .trend').textContent.includes('4.50%'),'投資家: 減った会社に絞れる');p.$$('.card .stat')[2].click();
+ const s=p.$('.docs select');s.selectedIndex=1;s.onchange();ok(p.$('.docs .trend .name span b').textContent==='15.50%'&&!p.$('.docs .day'),'投資家: 比率の高い順 '+p.$('.docs .trend .name span b').textContent);
+ p.$('.docs .trend .row').click();await sleep(20);ok(p.$$('.docs .trend tr').length>1,'投資家: 数字の表が開く');
+ // 会社へ行き、1つずつ戻れる
+ const c=p.$('.docs .trend .who');c.scrollIntoView({block:'center'});await sleep(30);const y=p.w.scrollY;c.click();await until(()=>p.d.title.startsWith('投資先')&&p.$('.trend .who'),'会社のページ');ok(p.$('.back button').textContent==='前の画面に戻る'&&p.$('.trend .who').textContent==='Test Value Partners Ltd.','会社のページに株主の入口がある');
+ p.$('.back button').click();await until(()=>p.d.title.startsWith('Test Value')&&p.$('.docs .trend'),'投資家に戻る');await sleep(60);ok(Math.abs(p.w.scrollY-y)<3,`投資家: 元の位置に戻る(${y}→${p.w.scrollY})`);
+ p.$('.back button').click();await until(()=>p.w.location.hash==='#i'&&p.$('.docs .holder'),'投資家の一覧に戻る');ok(p.$('.back button').textContent==='一覧に戻る','投資家の一覧からは、書類の一覧へ戻る');p.$('.back button').click();await until(()=>seen(p.$('.cockpit')),'書類の一覧');ok(seen(p.$('main .item')),'書類の一覧に戻れる');
+ // 直接開く・読めない・無い番号
+ p=await open(width,'#i/E20077');await until(()=>p.$('.docs .trend'),'直接開いた投資家');p.$('.back button').click();await until(()=>seen(p.$('main .item')),'直接開いた後の一覧');
+ p=await open(width,'#i/E20098');await until(()=>p.$('.docs .empty')?.textContent.includes('読み込めませんでした'),'投資家の失敗');ok(true,'投資家: 読めないときは、そう言う');
+ p=await open(width,'#i/E99997');await until(()=>p.$('.docs .empty')?.textContent.includes('報告はありません'),'無い投資家');ok(true,'投資家: 無い番号を、失敗と言わない');
+ p=await open(width,'#c/1008');await until(()=>p.$('.docs .item'),'番号違いの会社');p.$('.docs .item .row').click();await sleep(20);ok(p.$('.docs').textContent.includes('書類には証券コードが「1080」と書かれていますが'),'書類の証券コードを正したことを示す')}
 
 // オーラが動き続けること。会社ページや裏に回ったときは止まること(電池を使い続けない)
 async function aura(){

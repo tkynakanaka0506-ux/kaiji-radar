@@ -17,7 +17,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from disclosure import feeds, history
+from disclosure import feeds, history, holders
 
 ROOT = Path(__file__).resolve().parent.parent
 CHROME = next((p for p in (shutil.which(n) for n in ("google-chrome", "chromium", "chrome")) if p), None) \
@@ -50,6 +50,10 @@ def samples():
     recent += [item(f"P{n:02}", "1006", "報告の多い株式会社", at=f"2026-12-{n + 1:02} 09:00", detail={"ratio": 30 - n, "before": 31 - n, "on": f"2026-12-{n + 1:02}"}) for n in range(14)]
     recent += [item("L1", "1005", "間の抜けた株式会社", at="2026-12-20 09:00", detail={"ratio": 4.86, "before": 5.24, "on": "2026-12-10"}),
                item("L2", "1005", "間の抜けた株式会社", at="2026-12-21 09:00", detail={"ratio": 7.65, "before": 8.17, "on": "2026-12-20"})]
+    recent += [item(f"V{n:02}", f"{3000 + n}", f"投資先{n}株式会社", at=f"2026-12-{22 - n // 4} 09:00", by="E20077", filer="Test Value Partners Ltd.",
+                    detail={"ratio": 4.5 if n == 9 else 5 if n == 0 else 6 + n / 2, "before": None if n == 0 else 6, "on": f"2026-12-{20 - n // 4}"}) for n in range(20)]
+    recent += [item("X1", "1080", "番号違いの株式会社", at="2026-12-20 09:00", detail={"ratio": 6, "before": 5}),  # 大株主がコードを書き間違えた
+               item("X2", "1008", "番号違いの株式会社", "events", at="2026-12-19 09:00", detail={"kind": "代表者の交代", "text": "代表取締役の異動"})]
     recent += [item("D1", "1007", "ドルの株式会社", "results", at="2026-12-20 10:00", title="有価証券報告書-第40期(2025/01/01-2025/12/31)", detail={"foreign": True})]
     recent.sort(key=lambda i: (i["at"], i["id"]), reverse=True)
     old = [item("H1", "1001", name, at="2025-11-10 09:00", detail={"ratio": 5.1, "before": 4.0, "on": "2025-11-04"}),
@@ -59,7 +63,7 @@ def samples():
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if "/history/9999.json" in self.path:  # 読み込みの失敗(無い=404 とは別)
+        if "/history/9999.json" in self.path or "/holders/98.json" in self.path:  # 読み込みの失敗(無い=404 とは別)
             return self.send_error(500)
         return super().do_GET()
 
@@ -80,13 +84,15 @@ class ScreenTest(unittest.TestCase):
         assert CHROME, "公開前の検査に必要なChromeが見つかりません"
         cls.temp = tempfile.TemporaryDirectory()
         site = Path(cls.temp.name)
-        shutil.copytree(ROOT / "radar", site / "radar", ignore=shutil.ignore_patterns("data.json", "history", "rss"))
+        shutil.copytree(ROOT / "radar", site / "radar", ignore=shutil.ignore_patterns("data.json", "history", "holders", "rss"))
         shutil.copy(ROOT / "tests" / "radar_harness.html", site)
         recent, old = samples()
         (site / "archive/2025-11").mkdir(parents=True)
         (site / "archive/2025-11/2025-11-10.jsonl").write_text("".join(json.dumps(i) + "\n" for i in old), encoding="utf-8")
         collected = history.collect(recent, site / "archive")
-        history.build(recent, site / "radar/history", collected=collected)
+        lines = {code: history.trends(rows) for code, rows in collected[0].items()}
+        history.build(recent, site / "radar/history", collected=collected, lines=lines)
+        holders.build(*collected, lines, site / "radar/holders")
         feeds.build(recent, collected[0], site / "radar/rss")
         (site / "radar/data.json").write_text(json.dumps({"generated_at": "2026-12-25T18:00:00+09:00", "fetched_at": "2026-12-25T18:00:00+09:00",
                                                           "errors": [], "items": recent}), encoding="utf-8")
@@ -106,13 +112,13 @@ class ScreenTest(unittest.TestCase):
                                        "--window-size=2000,900", f"--user-data-dir={profile}/p", url],
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
-                finished = server.done.wait(60)
+                finished = server.done.wait(90)
             finally:
                 chrome.terminate()
                 chrome.wait(10)
                 server.shutdown()
                 server.server_close()
-        self.assertTrue(finished, "画面のテストが60秒で終わらない")
+        self.assertTrue(finished, "画面のテストが90秒で終わらない")
         self.assertGreater(len(server.result), least)
         self.assertEqual([text for ok, text in server.result if not ok], [])
 

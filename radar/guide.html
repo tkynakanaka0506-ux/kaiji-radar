@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b16">
+<title>このサイトの見方｜開示レーダー</title>
+<meta name="description" content="大株主の動き・自社株買い・重要な出来事・決算の4つを並べると何が分かるか。実際の書類の例と、会社別・投資家別ページの使い方。">
+<link rel="canonical" href="https://kaiji-radar.note8258.workers.dev/guide">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="開示レーダー">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="このサイトの見方｜開示レーダー">
+<meta property="og:description" content="大株主・自社株買い・決算を並べると何が分かるか。実際の書類の例で説明します。">
+<meta property="og:url" content="https://kaiji-radar.note8258.workers.dev/guide">
+<meta property="og:image" content="https://kaiji-radar.note8258.workers.dev/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23061120'/><path d='M16 16 27 9A13 13 0 0 0 16 3z' fill='%2338d9ff'/><circle cx='16' cy='16' r='9' fill='none' stroke='%2338d9ff' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 色・線・六角の板は index.html と同じ文法(線と四角=見出し、六角=押せるもの)。動きは付けない */
+:root{--ink:#eef7ff;--dim:#a3b8cd;--line:rgba(92,190,235,.2);--cyan:#62d8ff;--hot:#b9f4ff;--red:#ff6b7d;
+ --sans:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;--num:Rajdhani,var(--sans);
+ --sq:linear-gradient(var(--hot),var(--hot));--ln:linear-gradient(var(--cyan),var(--cyan));color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{background:#040912}
+body{margin:0;overflow-x:clip;color:var(--ink);font:16px/1.85 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle,rgba(128,214,255,.15) .9px,transparent 1.3px) 50% 0/26px 26px,radial-gradient(34% 46% at 106% -10%,rgba(58,186,246,.36),transparent 100%),radial-gradient(40% 44% at -10% 110%,rgba(34,150,222,.32),transparent 100%),linear-gradient(118deg,#000102 14%,#03111f 36%,#000206 54%,#041b2e 76%,#000102 94%)}
+a{color:inherit;text-decoration:underline rgba(98,216,255,.55) 1px;text-underline-offset:5px}a:hover{color:var(--hot);text-decoration-color:var(--hot)}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}p{margin:0}
+.wrap{max-width:1040px;margin:auto;padding:28px 24px 72px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:500}
+.top b{font-size:20px;letter-spacing:.06em}
+h1{margin:64px 0 18px;font-size:clamp(25px,4.2vw,46px);line-height:1.45;letter-spacing:.01em;text-wrap:balance;word-break:auto-phrase}
+.intro{max-width:44em;font-size:17px;color:#d3e4f3}
+h2{position:relative;margin:88px 0 22px;padding:14px 0 13px;font-size:clamp(22px,3vw,30px);line-height:1.45}
+h2::before,h2::after{content:"";position:absolute;left:0;right:0;height:4px;filter:drop-shadow(0 0 4px var(--cyan));background-repeat:no-repeat}
+h2::before{top:0;background:var(--sq) 0/4px 4px,var(--ln) 0/62% 1px,var(--sq) 62%/4px 4px,var(--ln) 100%/14% 1px,var(--sq) 100%/4px 4px;background-repeat:no-repeat}
+h2::after{bottom:0;background:var(--sq) 0/4px 4px,var(--ln) 0/9% 1px,var(--sq) 26%/4px 4px,var(--ln) 100%/75% 1px,var(--sq) 100%/4px 4px;background-repeat:no-repeat}
+h3{margin:0 0 8px;font-size:20px;line-height:1.5}
+.note{margin-top:18px;max-width:46em;font-size:14.5px;color:var(--dim)}
+/* 3つの書類を、出た順に並べる。横の線が時間 */
+.flow{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0 34px;border-top:1px solid var(--cyan)}
+.flow li{position:relative;padding:24px 0 0}.flow li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;background:var(--hot);box-shadow:0 0 9px var(--cyan)}
+.flow time{color:var(--dim);font-size:15px}.flow strong{display:block;font-size:17px}
+.flow .fig,.rec .fig{display:block;margin:8px 0 4px;font:500 50px/1.1 var(--num);letter-spacing:.01em}.fig small{margin-left:3px;font:500 17px var(--sans)}
+.flow p,.rec p{color:#d3e4f3}
+table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:15px 18px 15px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{width:11em;font-size:17px}thead th{padding-top:0;font-size:14px;font-weight:500;color:var(--dim)}td{color:#d3e4f3}
+.rec{display:grid;grid-template-columns:270px 1fr;gap:12px 48px;padding:34px 0;border-bottom:1px solid var(--line)}.rec:first-of-type{padding-top:8px}
+.rec ol{margin:12px 0 0;padding-left:1.4em}.rec li{padding:2px 0 2px 4px}.rec li::marker{font:600 18px var(--num);color:var(--cyan)}
+.use{display:grid;grid-template-columns:1fr 1fr;gap:38px 48px}.use p{color:#d3e4f3}
+.facts{margin:0;padding-left:1.2em}.facts li{padding:5px 0}.facts li::marker{color:var(--cyan)}
+.go{display:flex;flex-wrap:wrap;gap:14px;margin-top:56px}
+.hex{--d:25px;--w:3.4px;position:relative;isolation:isolate;display:grid;place-items:center;height:50px;padding:0 44px;font-weight:700;text-decoration:none}
+.hex::before,.hex::after{content:"";position:absolute;inset:0;z-index:-1}
+.hex::before{clip-path:polygon(var(--d) 0,calc(100% - var(--d)) 0,100% 50%,calc(100% - var(--d)) 100%,var(--d) 100%,0 50%);background:radial-gradient(85px 120% at 0 62%,rgba(60,214,255,.5),transparent),radial-gradient(85px 120% at 100% 62%,rgba(60,214,255,.5),transparent),linear-gradient(#111a22,#1a262e)}
+.hex::after{background:var(--cyan);clip-path:polygon(var(--d) 0,0 50%,var(--d) 100%,calc(var(--d) + var(--w)*1.4) 100%,calc(var(--w)*1.4) 50%,calc(var(--d) + var(--w)*1.4) 0,calc(100% - var(--d) - var(--w)*1.4) 0,calc(100% - var(--w)*1.4) 50%,calc(100% - var(--d) - var(--w)*1.4) 100%,calc(100% - var(--d)) 100%,100% 50%,calc(100% - var(--d)) 0)}
+.hex:hover::before{filter:brightness(1.6)}
+@media(max-width:719px){.wrap{padding:18px 18px 56px}h1{margin-top:38px}.intro{font-size:16px}h2{margin-top:64px}
+ .flow{grid-template-columns:1fr;gap:26px;margin:32px 0 0 3px;border-top:0;border-left:1px solid var(--cyan)}.flow li{padding:0 0 0 22px}.flow li::before{top:8px;left:-4px}
+ .rec,.use{grid-template-columns:1fr}.rec{padding:28px 0}thead{display:none}tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}td,th{display:block;width:auto;padding:2px 0;border:0}.go .hex{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><b>開示レーダー</b><a href="./">一覧を開く</a></header>
+<main>
+<h1>大株主、自社株買い、決算。<br>並べると、会社の動きが見えてきます。</h1>
+<p class="intro">上場会社や大株主は、大事なことがあると国に書類を出します。別々に出るその書類を、開示レーダーは会社ごとに1か所へ集めています。たとえば<a href="./#c/1417">ミライト・ワン</a>では、6週間のうちに3つの書類が続きました。</p>
+<ol class="flow">
+ <li><time datetime="2026-10-26">2026年10月26日の時点</time><strong>大株主の動き</strong><span class="fig">5.04<small>%</small></span><p>投資会社のOasisが、5%を超えて株を持ったと初めて報告。</p></li>
+ <li><time datetime="2026-11-09">11月9日に提出</time><strong>決算の数字</strong><span class="fig">82<small>億円</small></span><p>期の前半の純利益。前の年の同じ時期は46億円。</p></li>
+ <li><time datetime="2026-12-07">12月7日に提出</time><strong>自社株買い</strong><span class="fig">27<small>%</small></span><p>上限20億円のうち、最初の月に5.5億円分を買い付け。</p></li>
+</ol>
+<p class="note">3つが続いたという事実だけを並べています。互いに関係があるか、このあと株価がどうなるかは、書類からは分かりません。</p>
+
+<h2>4つの書類から分かること</h2>
+<table><thead><tr><th>書類</th><th>分かること</th></tr></thead><tbody>
+<tr><th>大株主の動き</th><td>誰が、株の何%を持っているか。5%を超えたときと、そのあと1%以上動いたときに報告されます。</td></tr>
+<tr><th>自社株買い</th><td>会社が自分の株をいくらまで買うと決め、これまでにいくら買ったか。毎月報告されます。</td></tr>
+<tr><th>重要な出来事</th><td>社長の交代、買収、大きな損失、株主総会の結果など。</td></tr>
+<tr><th>決算の数字</th><td>売上・営業利益・純利益と、前の年からの増減。</td></tr>
+</tbody></table>
+
+<h2>見方の例</h2>
+<section class="rec"><div><span class="fig">9,700<small>億円</small></span><p>トヨタ自動車の自社株買いの残り枠（2026年11月末）</p></div>
+ <div><h3>自社株買いの枠が、まだ大きく残っている会社を探す</h3><p><a href="./#c/7203">トヨタ自動車</a>は、上限1兆3,000億円のうち約3,300億円を買い終えたところでした。期間は2027年8月4日までです。</p>
+ <ol><li>一覧の「自社株買い」を開く</li><li>並び順を「上限額の順」か「進み具合の順」に変える</li><li>会社名を押して、月ごとの報告を見る</li></ol>
+ <p class="note">上限は「ここまで買ってよい」という枠です。全部買うとは限りません。</p></div></section>
+<section class="rec"><div><span class="fig">14<small>社</small></span><p>NIPPON ACTIVE VALUE FUNDが、2026年12月18日の時点で比率を報告した会社</p></div>
+ <div><h3>1つの投資家が、同じ日に何社も動いたところを見る</h3><p><a href="./#i/E36104">この投資家のページ</a>を開くと、14社のうち13社で前の報告より比率が上がっていたことが分かります。</p>
+ <ol><li>「投資家から探す」を開く</li><li>名前を入れて選ぶ</li><li>日付の横に「に14社」のように出ている日を見る</li></ol></div></section>
+<section class="rec"><div><span class="fig">7.36<small>%</small></span><p>コムシスホールディングスの株をOasisが持つ比率（2026年8月19日の時点）</p></div>
+ <div><h3>増益の会社で、大株主の買い増しと自社株買いが重なったところを見る</h3><p><a href="./#c/1721">コムシスホールディングス</a>は、期の前半の純利益が127億円から173億円に増えました。Oasisの比率は2月の5.61%から7.36%に上がり、会社も上限130億円のうち112億円分の自社株を買っています。</p>
+ <ol><li>「決算の数字」で「純利益が増えた」会社に絞る</li><li>会社名を押す</li><li>「大株主の比率の推移」と、その下の自社株買いの書類を見る</li></ol></div></section>
+
+<h2>便利な使い方</h2>
+<div class="use">
+<section><h3>会社別のページ</h3><p>会社名を押すと開きます。4種類の書類と、大株主の比率の移り変わりを1つの画面で見られます。検索欄に会社名や証券コードを入れても探せます。</p></section>
+<section><h3>投資家別のページ</h3><p>株主の名前を押すと開きます。どの会社の株を何%持ち、増やしたか減らしたかを、会社ごとの線で見られます。</p></section>
+<section><h3>お気に入り</h3><p>星を押した会社だけに絞れます。登録はこの端末の中だけに保存され、会員登録はいりません。</p></section>
+<section><h3>新着を受け取る（RSS）</h3><p>会社のページの「この会社の新着を受け取る」でURLをコピーし、RSSリーダーやSlack、Discordに登録します。新しい書類が出ると、そこに届きます。</p></section>
+</div>
+
+<h2>知っておいてほしいこと</h2>
+<ul class="facts">
+<li>載せているのは、書類に書かれた事実だけです。売買をすすめたり、株価を予想したりするものではありません。</li>
+<li>大株主の報告は、原則として比率が変わった日から5営業日以内に出されます。証券会社や運用会社などは、月に2回の決まった日にまとめて報告することもあります。どちらも、実際の動きより遅れて届きます。</li>
+<li>比率が5%以下になると報告の義務がなくなるため、そのあとの増減は分かりません。</li>
+<li>数字は書類から自動で読み取っています。大事な判断の前に、各書類の「EDINETで書類を開く」から原文を確かめてください。</li>
+</ul>
+<p class="note">このページの例は、2026年12月31日までに出た書類をもとにしています。出典：EDINET閲覧（提出）サイト（金融庁）の書類を加工して作成。</p>
+<div class="go"><a class="hex" href="./">開示レーダーを開く</a><a class="hex" href="./#i">投資家から探す</a></div>
+</main>
+</div>
+</body>
+</html>
