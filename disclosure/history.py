@@ -127,6 +127,9 @@ def collect(items, source=archive.FOLDER):
         if CODE.fullmatch(item.get("code") or "") and (item["state"] != "wait" or item["detail"]):
             firms.setdefault(item["code"], []).append({k: v for k, v in item.items() if k not in ("v", "tries")})
     for rows in firms.values():
+        for i in rows:
+            if i["cat"] == "events" and i["detail"]:  # 前の読み方で残した要約の、先頭に残った区切り。読み直さずに出すときだけ外す
+                i["detail"] = {**i["detail"], "text": (i["detail"].get("text") or "").lstrip("、, ") or None}
         rows.sort(key=lambda i: (i["at"], i["id"]), reverse=True)
     return firms, {"since": since, "holders": first.get("holders")}
 

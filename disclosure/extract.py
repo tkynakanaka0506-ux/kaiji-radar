@@ -236,13 +236,13 @@ def shorten(text, limit=130):
     text = re.sub(r"[。、]?\s*以下、?(?:総称して)?「[^」]*」と(?:いいます|いう|総称します|総称する)。?", "", text)
     text = re.sub(r"「?金融商品取引法」?第.*?(?:もの|こと|次第)で(?:あります|す)。?", "。", text)
     text = re.sub(DATE + r"(?:付|開催)?の?(?:臨時|定例)?(?:当社)?(?:の)?取締役会(?:決議)?(?:において|に(?:て|おきまして))、?", "", text)
-    text = re.sub(r"(?:当社|弊社)(?:は|が)、?\s*", "", text, count=1)
-    text = sentence(re.sub(r"(?:いた|致)しま", "しま", text).lstrip("。、 "))
+    text = re.sub(r"(?:当社|弊社)(?:は|が)[、,]?\s*", "", text, count=1)
+    text = sentence(re.sub(r"(?:いた|致)しま", "しま", text).lstrip("。、, "))
     text = re.sub(r"(?:について|ことを|旨を?|を)?決議しました(?:ので|ため|ことに伴い)?、?\s*$", "を決議しました。", text)
     text = re.sub(r"(?:ました|であります|ます)?(?:ので|ため)、?\s*$", lambda m: "ました。" if "ました" in m[0] else "。", text)
     text = re.sub(r"(?<=[るうくすつぬぶむ])を決議し", "ことを決議し", re.sub(r"ことを決議", "を決議", text))
     text = re.sub(r"^[\d\s.()]+(?=[^\d年月])", "", text).strip("、 。")
-    first = re.sub(r"\(\s*\)|^本日、|^当社の、?", "", sentence(text)).lstrip("、 ")
+    first = re.sub(r"\(\s*\)|^本日、|^当社の、?", "", sentence(text)).lstrip("、, ")  # 「,」で区切る会社もある
     # 「〜するため、」のような前置きは、後ろに本題が残るときだけ省く
     rest = re.sub(r"^.{12,}?(?:ため|ことから|目的として|目的に|一環として)、", "", first)
     first = re.sub(r"当社(?:が|の|は、?)", "", rest if len(rest) >= 14 else first)

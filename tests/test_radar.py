@@ -477,6 +477,14 @@ class EventReadingTest(unittest.TestCase):
                         "2026年12月23日開催の当社第72期定時株主総会において、決議事項が決議されましたので、提出するものであります。")
         self.assertEqual((got["kind"], got["text"]), ("総会の結果", "剰余金の処分、取締役10名選任"))
 
+    def test_summary_does_not_start_with_a_comma(self):
+        # 「、」でなく「,」で区切る会社もある(2026-12-31、中部電力の2件)
+        self.assertEqual(extract.shorten("当社は,現在,発電所の設備について,基準への適合性の審査を受けております。"), "現在,発電所の設備について,基準への適合性の審査を受けております")
+        old = {**holding("A", "2026-01-05 16:00", None), "cat": "events", "detail": {"kind": "その他", "text": ",現在,審査を受けております"}}
+        with tempfile.TemporaryDirectory() as empty:
+            firms, _ = history.collect([old], Path(empty))
+        self.assertEqual(firms["1001"][0]["detail"]["text"], "現在,審査を受けております")
+
     def test_leader_names_and_role_changes(self):
         got = self.read("ChangesInRepresentativeDirectors", "代表取締役でなくなる者氏名(生年月日)所有株式数平井 良典(1959年8月19日生)取締役"
                         "代表取締役2027年3月30日49,640株倉田 英之(1961年11月11日生)―代表取締役16,095株")
@@ -880,7 +888,7 @@ class WatchTest(unittest.TestCase):
         page = (ROOT / "radar/index.html").read_text(encoding="utf-8")
         for word in ("noindex", "テスト公開", "JP-FSA"):  # FSAは金融庁の略称。公式のサイトと間違われないようにする
             self.assertNotIn(word, page + (ROOT / "radar/_headers").read_text(encoding="utf-8"))
-        for word in ("EDINET閲覧（提出）サイト", "国や金融庁が作成したものではありません", "誤りや抜けがあります", "投資の判断をすすめるものではありません"):
+        for word in ("運営：開示レーダー運営", "EDINET閲覧（提出）サイト", "国や金融庁が作成したものではありません", "誤りや抜けがあります", "投資の判断をすすめるものではありません"):
             self.assertIn(word, page)
 
         # 画面の動きを使わずに読む検索やAIにも、内容と一覧の場所が分かるようにする
@@ -924,6 +932,9 @@ class WatchTest(unittest.TestCase):
             self.assertEqual({line for line in html.splitlines() if "workers.dev" in line}, head)
             self.assertNotIn("noindex", html)
             self.assertIn('name="twitter:card" content="summary_large_image"', html)
+        for name in ("README.md", "CLAUDE.md", "docs/RADAR.md"):  # 公開先を変えたあと、古い住所の案内を残さない
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertEqual(set(re.findall(r"https://[\w.-]+\.workers\.dev/", text)), {SITE}, name)
         picture = (ROOT / "radar/ogp.jpg").read_bytes()
         size = next(picture[i + 5:i + 9] for i in range(len(picture)) if picture[i] == 0xFF and picture[i + 1] in (0xC0, 0xC2))
         self.assertEqual((int.from_bytes(size[2:]), int.from_bytes(size[:2])), (1200, 630))  # ページに書いた大きさと同じ
