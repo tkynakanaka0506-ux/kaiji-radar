@@ -359,7 +359,7 @@ nav{display:none}
   <p class="dim">平日の日中に、約1時間おきに更新しています。届くまでの時間は、使うアプリによって変わります。</p>
 </div><button class="link hex shut" id="feeds-shut" type="button">閉じる</button></dialog>
 <footer>
-  <p>出典：<a href="https://disclosure2.edinet-fsa.go.jp/">EDINET閲覧（提出）サイト</a>（金融庁）。同サイトの書類の情報をもとに、開示レーダーが抜き出し・分類・計算をして作成しています。国や金融庁が作成したものではありません。</p>
+  <p>出典：<a href="https://disclosure2.edinet-fsa.go.jp/">EDINET閲覧（提出）サイト</a>（金融庁）、<a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0">PDL1.0</a>。同サイトの書類の情報をもとに、開示レーダーが抜き出し・分類・計算をして作成しています。国や金融庁が作成したものではありません。</p>
   <p>自動で読み取っているため、誤りや抜けがあります。必ずリンク先の書類を確かめてください。投資の判断をすすめるものではありません。</p>
 </footer>
 <script>
@@ -571,7 +571,7 @@ function csv(groups){
  return'\ufeff'+[cols,...rows.map(r=>cols.map(c=>r[c]))].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n'}
 function markdown(title,notes,groups){
  const q=v=>said(v).replace(/\s+/g,' ').replace(/\|/g,'｜'),line=a=>`| ${a.join(' | ')} |`;
- return[`# ${title}`,'',...[...notes,`データの時点: ${data.generated_at.slice(0,16).replace('T',' ')}`,'出典: EDINET（金融庁）の書類を、開示レーダーが加工して作成。売買をすすめるものではありません',`ページ: ${location.href}`].map(n=>'- '+n),
+ return[`# ${title}`,'',...[...notes,`データの時点: ${data.generated_at.slice(0,16).replace('T',' ')}`,'出典: EDINET閲覧（提出）サイト（金融庁）、PDL1.0。書類を開示レーダーが加工して作成。売買をすすめるものではありません',`ページ: ${location.href}`].map(n=>'- '+n),
   ...groups.filter(g=>g.rows.length).flatMap(g=>{const cols=heads(g.rows).filter(c=>c!=='分類');return['',`## ${g.title}（${g.rows.length}件）`,'',line(cols.map(c=>c.replace(/（[円株％]）$/,''))),line(cols.map(()=>'---')),...g.rows.map(r=>line(cols.map(c=>q(r[c]))))]})].join('\n')+'\n'}
 async function copy(text){
  try{await navigator.clipboard.writeText(text);return true}catch{}
